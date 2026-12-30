@@ -1,0 +1,30 @@
+{
+  "name": "spheredraft",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Draw maps directly on a sphere, then project them",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "vite build && playwright test",
+    "check": "npm run lint && npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

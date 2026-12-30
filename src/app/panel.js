@@ -1,0 +1,841 @@
+/* The side panel: Layers, Map and Image tabs. Rebuilt from state by panel(). */
+import { clamp, fromLL, toLL } from '../core/vector.js';
+import { PROJ } from '../core/projections.js';
+import { sel, state, vsel } from './state.js';
+import { $, el, toast, uid } from './dom.js';
+import {
+  actLayer,
+  effectiveStyle,
+  getPoint,
+  imgSrc,
+  isPath,
+  isPoly,
+  layer,
+  layerOf,
+  objOf,
+} from './document.js';
+import { commit, round9 } from './history.js';
+import { gridGeo, imageChanged, outProj } from './caches.js';
+import { dirtyAll } from './views.js';
+import { antipodal, badEdges } from './picking.js';
+import { draftBar, setTool } from './drawing.js';
+import { duplicate, moveTo, removeObjects, reorder, unlink, usersOf } from './editing.js';
+import { transformSel, xfIds } from './transform.js';
+import { exportPNG, exportSVG } from './export.js';
+
+export const row = (label, ...c) => el('label', { class: 'row' }, el('span', {}, label), ...c);
+function live(get, set, kind, o = {}) {
+  // builds a bound input
+  const up = (e, done) => {
+    let v =
+      kind === 'check'
+        ? e.target.checked
+        : kind === 'num' || kind === 'range'
+          ? +e.target.value
+          : e.target.value;
+    if (kind === 'num') {
+      if (e.target.value === '' || !isFinite(v)) {
+        if (done) e.target.value = get();
+        return;
+      }
+      if ((o.min != null && v < o.min) || (o.max != null && v > o.max)) {
+        if (!done) return;
+        v = clamp(v, o.min ?? v, o.max ?? v);
+        e.target.value = v;
+      }
+      if (o.int) v = Math.round(v);
+    }
+    set(v);
+    if (o.after) o.after(done);
+    dirtyAll();
+    if (done) commit();
+  };
+  if (kind === 'select')
+    return el(
+      'select',
+      {
+        onchange: (e) => {
+          set(e.target.value);
+          if (o.after) o.after(true);
+          commit();
+          if (o.rebuild) panel();
+        },
+      },
+      o.opts.map(([v, n]) => el('option', { value: v, selected: v === get() }, n)),
+    );
+  if (kind === 'check')
+    return el('input', {
+      type: 'checkbox',
+      checked: !!get(),
+      onchange: (e) => {
+        up(e, true);
+        if (o.rebuild) panel();
+      },
+    });
+  const i = el('input', {
+    type: kind === 'num' ? 'number' : kind,
+    oninput: (e) => up(e, false),
+    onchange: (e) => up(e, true),
+  });
+  for (const a of ['min', 'max', 'step']) if (o[a] != null) i[a] = o[a];
+  i.value = get();
+  return i;
+}
+const btn = (t, f, o = {}) => el('button', { type: 'button', onclick: f, ...o }, t);
+const head = (t) => el('h3', {}, t);
+export function panel() {
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.p === state.tab);
+  const B = $('body');
+  const sc = B.scrollTop;
+  B.replaceChildren();
+  (state.tab === 'layers' ? layersTab : state.tab === 'map' ? mapTab : imageTab)(B);
+  B.scrollTop = sc;
+  $('docname').value = state.doc.name;
+}
+function layersTab(B) {
+  const list = el('div', { class: 'layers' });
+  [...state.doc.layers].reverse().forEach((l) => {
+    const i = state.doc.layers.indexOf(l);
+    list.append(
+      el(
+        'div',
+        {
+          class: 'layer' + (l.id === state.activeLayerId ? ' on' : ''),
+          onclick: (e) => {
+            if (e.target.closest('button')) return;
+            if (state.activeLayerId !== l.id) {
+              state.activeLayerId = l.id;
+              panel();
+            }
+          },
+        },
+        btn(
+          l.visible ? '◉' : '○',
+          () => {
+            l.visible = !l.visible;
+            commit();
+            panel();
+          },
+          {
+            title: l.visible ? 'Hide layer' : 'Show layer',
+            ariaLabel: (l.visible ? 'Hide ' : 'Show ') + l.name,
+            class: 'ic',
+          },
+        ),
+        el('input', {
+          value: l.name,
+          ariaLabel: 'Layer name',
+          onfocus: () => {
+            if (state.activeLayerId !== l.id) {
+              state.activeLayerId = l.id;
+              for (const x of list.children) x.classList.toggle('on', x.contains(document.activeElement));
+            }
+          },
+          onchange: (e) => {
+            l.name = e.target.value || 'Layer';
+            commit();
+          },
+        }),
+        el('span', { class: 'n' }, String(l.objects.length)),
+        btn(
+          l.locked ? 'Unlock' : 'Lock',
+          () => {
+            l.locked = !l.locked;
+            if (l.locked) for (const o of l.objects) sel.delete(o.id);
+            commit();
+            panel();
+          },
+          { class: 'sm' },
+        ),
+        btn(
+          '↑',
+          () => {
+            if (i < state.doc.layers.length - 1) {
+              state.doc.layers.splice(i, 1);
+              state.doc.layers.splice(i + 1, 0, l);
+              commit();
+              panel();
+            }
+          },
+          {
+            class: 'ic',
+            title: 'Move up',
+            ariaLabel: 'Move layer up',
+            disabled: i === state.doc.layers.length - 1,
+          },
+        ),
+        btn(
+          '↓',
+          () => {
+            if (i > 0) {
+              state.doc.layers.splice(i, 1);
+              state.doc.layers.splice(i - 1, 0, l);
+              commit();
+              panel();
+            }
+          },
+          { class: 'ic', title: 'Move down', ariaLabel: 'Move layer down', disabled: i === 0 },
+        ),
+      ),
+    );
+  });
+  const A = actLayer();
+  B.append(
+    head('Layers'),
+    list,
+    el(
+      'div',
+      { class: 'btns' },
+      btn('Add layer', () => {
+        const l = layer('Layer ' + (state.doc.layers.length + 1));
+        state.doc.layers.push(l);
+        state.activeLayerId = l.id;
+        commit();
+        panel();
+      }),
+      btn(
+        'Delete layer',
+        () => {
+          state.doc.layers = state.doc.layers.filter((l) => l !== A);
+          state.activeLayerId = state.doc.layers[state.doc.layers.length - 1].id;
+          sel.clear();
+          vsel.clear();
+          commit();
+          panel();
+          if (A.objects.length)
+            toast(`Deleted "${A.name}" and its ${A.objects.length} objects. Undo brings them back.`);
+        },
+        { disabled: state.doc.layers.length < 2 },
+      ),
+    ),
+    row(
+      'Layer opacity',
+      live(
+        () => A.opacity,
+        (v) => (A.opacity = v),
+        'range',
+        { min: 0, max: 1, step: 0.05 },
+      ),
+    ),
+    row(
+      'Background color',
+      live(
+        () => state.doc.background,
+        (v) => (state.doc.background = v),
+        'color',
+      ),
+    ),
+  );
+  const O = [...sel].map(objOf).filter(Boolean);
+  if (O.length) {
+    const one = O.length === 1 && O[0];
+    const n = { polygon: 'Polygon', line: 'Polyline', poi: 'Point of interest', label: 'Label' };
+    B.append(head(one ? n[one.type] : O.length + ' objects'));
+    if (one) {
+      B.append(
+        row(
+          one.type === 'label' ? 'Text' : 'Name',
+          el('input', {
+            id: 'f-name',
+            type: 'text',
+            value: one.name || '',
+            oninput: (e) => {
+              one.name = e.target.value;
+              dirtyAll();
+            },
+            onchange: commit,
+          }),
+        ),
+      );
+      const sh = one.pts.filter((p) => usersOf(p).length > 1).length;
+      if (isPath(one))
+        B.append(
+          el(
+            'p',
+            { class: 'note' },
+            `${one.pts.length} points${sh ? `, ${sh} shared` : ''}${vsel.size ? `, ${vsel.size} selected` : ''}`,
+          ),
+        );
+      const pid = isPath(one) ? (vsel.size === 1 ? [...vsel][0] : null) : one.pts[0];
+      if (pid && getPoint(pid)) {
+        const q = toLL(getPoint(pid));
+        const set = (a, b) => {
+          const old = getPoint(pid);
+          state.doc.points[pid] = fromLL(a, b);
+          if (badEdges(new Set([pid]))) {
+            state.doc.points[pid] = old;
+            toast('That would place two neighbors exactly opposite each other.');
+          }
+        };
+        B.append(
+          row(
+            'Latitude',
+            live(
+              () => round9(toLL(getPoint(pid))[1]).toFixed(4),
+              (v) => set((q[0] = toLL(getPoint(pid))[0]), v),
+              'num',
+              { min: -90, max: 90, step: 'any' },
+            ),
+          ),
+          row(
+            'Longitude',
+            live(
+              () => q[0].toFixed(4),
+              (v) => set(v, toLL(getPoint(pid))[1]),
+              'num',
+              { min: -180, max: 180, step: 'any' },
+            ),
+          ),
+        );
+      }
+    }
+    if (O.some(isPoly))
+      B.append(
+        row(
+          'Fill the larger side',
+          live(
+            () => O.filter(isPoly).every((o) => o.invert),
+            (v) =>
+              O.filter(isPoly).forEach((o) => {
+                if (v) o.invert = true;
+                else delete o.invert;
+              }),
+            'check',
+          ),
+        ),
+      );
+    if (xfIds().size > 1) {
+      const a = el('input', { type: 'number', value: '100', min: 1, max: 1000 });
+      const b = el('input', { type: 'number', value: '0', min: -360, max: 360 });
+      B.append(
+        row('Scale by (%)', a),
+        row('Rotate by (degrees)', b),
+        el(
+          'div',
+          { class: 'btns' },
+          btn('Apply scale and rotation', () => {
+            const k = +a.value / 100;
+            const t = +b.value;
+            if (!(k > 0) || !isFinite(t)) return toast('Enter a scale above 0.');
+            transformSel(k, t);
+          }),
+        ),
+      );
+    }
+    B.append(
+      row(
+        'On layer',
+        el(
+          'select',
+          { onchange: (e) => moveTo(e.target.value) },
+          state.doc.layers.map((l) =>
+            el('option', { value: l.id, selected: l === layerOf(O[0].id) }, l.name),
+          ),
+        ),
+      ),
+      el(
+        'div',
+        { class: 'btns' },
+        btn('To front', () => reorder(true)),
+        btn('To back', () => reorder(false)),
+        btn('Duplicate', duplicate),
+        O.some((o) => o.pts.some((p) => usersOf(p).length > 1)) ? btn('Unlink points', unlink) : null,
+        one && one.type === 'line'
+          ? btn('Continue line', () => {
+              setTool('line');
+              state.draft = { type: 'line', pts: one.pts.slice(), cont: one.id };
+              draftBar();
+              dirtyAll();
+            })
+          : null,
+        one && one.type === 'line' && one.pts.length > 2
+          ? btn('Close to polygon', () => {
+              if (antipodal(getPoint(one.pts[0]), getPoint(one.pts[one.pts.length - 1])))
+                return toast('The ends are exactly opposite. Add a point first.');
+              if (one.pts[0] === one.pts[one.pts.length - 1]) one.pts.pop();
+              if (one.pts.length < 3) return;
+              one.type = 'polygon';
+              commit();
+              panel();
+            })
+          : null,
+        one && isPoly(one)
+          ? btn('Open to line', () => {
+              one.type = 'line';
+              one.pts.push(one.pts[0]);
+              delete one.invert;
+              commit();
+              panel();
+            })
+          : null,
+        btn('Delete', () => removeObjects(new Set(sel)), { class: 'danger' }),
+      ),
+    );
+  }
+  styleSection(B, O, A);
+}
+function styleSection(B, O, A) {
+  const get = (k) => (O.length ? effectiveStyle(layerOf(O[0].id), O[0])[k] : A.style[k]);
+  const set = (k, v) => {
+    if (O.length) for (const o of O) (o.style = o.style || {})[k] = v;
+    else A.style[k] = v;
+  };
+  const f = (label, k, kind, o) =>
+    row(
+      label,
+      live(
+        () => get(k),
+        (v) => set(k, v),
+        kind,
+        o,
+      ),
+    );
+  const has = (t) => !O.length || O.some((o) => t.includes(o.type));
+  const op = (...a) => ({ opts: a.map((x) => [x, x[0].toUpperCase() + x.slice(1)]) });
+  B.append(head(O.length ? 'Style of selection' : `Style of layer "${A.name}"`));
+  if (O.some((o) => o.style))
+    B.append(
+      el(
+        'div',
+        { class: 'btns' },
+        btn('Reset to layer style', () => {
+          for (const o of O) delete o.style;
+          commit();
+          panel();
+        }),
+      ),
+    );
+  const re = { rebuild: true };
+  if (has(['line', 'polygon'])) {
+    B.append(f('Line', 'stroke', 'check', re));
+    if (get('stroke'))
+      B.append(
+        f('Line color', 'color', 'color'),
+        f('Line width', 'width', 'num', { min: 0, max: 60, step: 0.25 }),
+        f('Line opacity', 'opacity', 'range', { min: 0, max: 1, step: 0.05 }),
+        row(
+          'Dash',
+          live(
+            () => get('dash'),
+            (v) => set('dash', v),
+            'select',
+            {
+              opts: [
+                ['solid', 'Solid'],
+                ['dash', 'Dashed'],
+                ['dot', 'Dotted'],
+                ['dashdot', 'Dash-dot'],
+              ],
+            },
+          ),
+        ),
+        f('Line ends', 'cap', 'select', op('round', 'butt', 'square')),
+        f('Corners', 'join', 'select', op('round', 'miter', 'bevel')),
+      );
+  }
+  if (has(['polygon'])) {
+    B.append(f('Fill', 'fill', 'check', re));
+    if (get('fill'))
+      B.append(
+        f('Fill color', 'fillColor', 'color'),
+        f('Fill opacity', 'fillOpacity', 'range', { min: 0, max: 1, step: 0.05 }),
+        f('Pattern', 'pattern', 'select', {
+          opts: [
+            ['solid', 'Solid'],
+            ['hatch', 'Hatch'],
+            ['cross', 'Crosshatch'],
+            ['dots', 'Dots'],
+          ],
+        }),
+      );
+  }
+  if (has(['poi']))
+    B.append(
+      f('Marker', 'marker', 'select', op('circle', 'square', 'diamond', 'triangle', 'star')),
+      f('Marker size', 'markerSize', 'num', { min: 1, max: 80 }),
+      f('Marker color', 'markerColor', 'color'),
+      f('Show name', 'showName', 'check'),
+    );
+  if (has(['poi', 'label']))
+    B.append(
+      f('Font', 'font', 'select', {
+        opts: [
+          ['sans', 'Sans-serif'],
+          ['serif', 'Serif'],
+          ['mono', 'Monospace'],
+        ],
+      }),
+      f('Text size', 'fontSize', 'num', { min: 4, max: 200 }),
+      f('Text color', 'fontColor', 'color'),
+      f('Bold', 'bold', 'check'),
+      f('Italic', 'italic', 'check'),
+      f('Letter spacing', 'spacing', 'num', { min: 0, max: 60, step: 0.5 }),
+      f('Halo', 'halo', 'check', re),
+      get('halo') ? f('Halo color', 'haloColor', 'color') : '',
+    );
+  if (has(['label'])) B.append(f('Rotation', 'angle', 'num', { min: -180, max: 180 }));
+}
+function projFields(B, o, after, imgMode) {
+  const g = {};
+  for (const id in PROJ) (g[PROJ[id].g] = g[PROJ[id].g] || []).push(id);
+  B.append(
+    row(
+      'Projection',
+      el(
+        'select',
+        {
+          id: imgMode ? 'imgproj' : 'outproj',
+          onchange: (e) => {
+            o.id = e.target.value;
+            const d = PROJ[o.id];
+            if (d.t === 'azi') o.radius = d.r;
+            if (!imgMode) {
+              state.flat = { zoom: 1, x: 0, y: 0 };
+            }
+            after();
+            commit();
+            panel();
+          },
+        },
+        Object.keys(g).map((k) =>
+          el(
+            'optgroup',
+            { label: k },
+            g[k].map((i) => el('option', { value: i, selected: i === o.id }, PROJ[i].n)),
+          ),
+        ),
+      ),
+    ),
+  );
+  const d = PROJ[o.id];
+  const F = (l, k, a, b, s) =>
+    row(
+      l,
+      live(
+        () => o[k],
+        (v) => (o[k] = v),
+        'num',
+        {
+          min: a,
+          max: b,
+          step: s || 1,
+          after: (done) => {
+            if (!imgMode || done) after();
+          },
+        },
+      ),
+    );
+  if (d.t === 'poly')
+    B.append(
+      row(
+        'Pole at',
+        live(
+          () => o.pole,
+          (v) => (o.pole = v),
+          'select',
+          {
+            opts: [
+              ['vertex', 'Vertex'],
+              ['face', 'Face'],
+            ],
+            after,
+          },
+        ),
+      ),
+    );
+  B.append(
+    F('Center latitude', 'lat', -90, 90),
+    F('Center longitude', 'lon', -180, 180),
+    F('Spin', 'spin', -180, 180),
+  );
+  if (d.t === 'azi')
+    B.append(
+      row(
+        'Double hemisphere',
+        live(
+          () => o.double,
+          (v) => (o.double = v),
+          'check',
+          {
+            rebuild: true,
+            after: () => {
+              if (!imgMode) state.flat = { zoom: 1, x: 0, y: 0 };
+              after();
+            },
+          },
+        ),
+      ),
+    );
+  if (d.t === 'azi' && o.id !== 'ortho' && !o.double) B.append(F('Radius (degrees)', 'radius', 5, d.max));
+}
+function mapTab(B) {
+  const o = state.doc.output;
+  const f = (l, k, kind, x) =>
+    row(
+      l,
+      live(
+        () => o[k],
+        (v) => (o[k] = v),
+        kind,
+        x,
+      ),
+    );
+  B.append(head('Projection'));
+  projFields(B, o, () => {}, false);
+  B.append(
+    el(
+      'div',
+      { class: 'btns' },
+      btn('Center on globe view', () => {
+        o.lon = +state.view.lon.toFixed(2);
+        o.lat = +state.view.lat.toFixed(2);
+        commit();
+        panel();
+      }),
+      btn('Reset orientation', () => {
+        o.lon = o.lat = o.spin = 0;
+        commit();
+        panel();
+      }),
+    ),
+  );
+  B.append(
+    head('Grid template'),
+    row(
+      'Cells',
+      live(
+        () => o.grid,
+        (v) => (o.grid = v),
+        'select',
+        {
+          rebuild: true,
+          opts: [
+            ['none', 'None'],
+            ['hex', 'Hexes, pointy top'],
+            ['hexflat', 'Hexes, flat top'],
+            ['tri', 'Triangles'],
+            ['square', 'Lat/long squares'],
+          ],
+        },
+      ),
+    ),
+  );
+  if (o.grid !== 'none') {
+    const cnt = el('p', { class: 'note' });
+    const upd = () => {
+      const G = gridGeo();
+      cnt.textContent =
+        o.grid === 'square'
+          ? `${G.count.toLocaleString()} cells, ${+(360 / o.gridCols).toFixed(3)}° each`
+          : o.grid === 'tri'
+            ? `${G.count.toLocaleString()} triangles`
+            : `${G.count.toLocaleString()} cells, including ${G.odd} ${G.sides} at the corners`;
+      if (o.grid !== 'square' && o.gridSolid === 'match' && PROJ[o.id].t !== 'poly')
+        cnt.textContent += '. This projection has no faces, so the grid uses the icosahedron.';
+    };
+    if (o.grid === 'square')
+      B.append(
+        f('Cells around equator', 'gridCols', 'num', { min: 4, max: 360, int: true, step: 2, after: upd }),
+      );
+    else
+      B.append(
+        row(
+          'Solid',
+          live(
+            () => o.gridSolid,
+            (v) => (o.gridSolid = v),
+            'select',
+            {
+              rebuild: true,
+              opts: [
+                ['match', 'Match projection'],
+                ['ico', 'Icosahedron'],
+                ['octa', 'Octahedron'],
+                ['tetra', 'Tetrahedron'],
+              ],
+            },
+          ),
+        ),
+        f('Cells per face edge', 'gridN', 'num', { min: 1, max: 60, int: true, after: upd }),
+      );
+    upd();
+    B.append(
+      cnt,
+      f('Color', 'gridColor', 'color'),
+      f('Width', 'gridWidth', 'num', { min: 0.1, max: 10, step: 0.1 }),
+      f('Opacity', 'gridOpacity', 'range', { min: 0, max: 1, step: 0.05 }),
+    );
+  }
+  B.append(
+    f('Draw grid below shapes', 'gridUnder', 'check'),
+    head('Lat/long lines'),
+    f('Show', 'grat', 'check', { rebuild: true }),
+  );
+  if (o.grat)
+    B.append(
+      row(
+        'Latitude every',
+        live(
+          () => String(o.gratLat),
+          (v) => (o.gratLat = +v),
+          'select',
+          { opts: ['1', '2', '3', '5', '10', '15', '20', '30', '45'].map((x) => [x, x + '°']) },
+        ),
+      ),
+      row(
+        'Longitude every',
+        live(
+          () => String(o.gratLon),
+          (v) => (o.gratLon = +v),
+          'select',
+          { opts: ['1', '2', '3', '5', '10', '15', '20', '30', '45', '60', '90'].map((x) => [x, x + '°']) },
+        ),
+      ),
+      f('Thicker equator', 'gratEquator', 'check'),
+      f('Color', 'gratColor', 'color'),
+      f('Width', 'gratWidth', 'num', { min: 0.1, max: 10, step: 0.1 }),
+      f('Opacity', 'gratOpacity', 'range', { min: 0, max: 1, step: 0.05 }),
+    );
+  B.append(
+    head('Include in map'),
+    f('Background color', 'sea', 'check'),
+    f('Background image', 'image', 'check'),
+    f('Drawing', 'drawing', 'check'),
+    f('Map outline', 'outline', 'check'),
+    PROJ[o.id].t === 'poly' ? f('Face folds', 'folds', 'check') : '',
+  );
+  const dim = el('p', { class: 'note' });
+  const ud = () => {
+    const b = outProj().bounds;
+    dim.textContent = `${o.width} × ${Math.round((o.width * (b[3] - b[1])) / (b[2] - b[0]))} px`;
+  };
+  ud();
+  B.append(
+    head('Export'),
+    f('Width in pixels', 'width', 'num', { min: 200, max: 12000, int: true, after: ud }),
+    dim,
+    f('Transparent outside map', 'transparent', 'check'),
+    el(
+      'div',
+      { class: 'btns' },
+      btn('Export PNG', exportPNG, { class: 'pri', id: 'xpng' }),
+      btn('Export SVG', exportSVG, { id: 'xsvg' }),
+    ),
+  );
+}
+function imageTab(B) {
+  const I = state.doc.image;
+  B.append(head('Background image'));
+  if (!I) {
+    B.append(
+      el(
+        'p',
+        { class: 'note' },
+        'Load a map to trace over. It can be in any projection this tool exports, as long as the picture is cropped to the edges of the map.',
+      ),
+      el(
+        'div',
+        { class: 'btns' },
+        btn('Load image', () => $('imgfile').click(), { class: 'pri' }),
+      ),
+    );
+    return;
+  }
+  B.append(
+    el(
+      'p',
+      { class: 'note' },
+      state.img
+        ? `${I.name}, ${state.img.w} × ${state.img.h} px`
+        : `${I.name} is not in this file. Load it again to see it.`,
+    ),
+    row(
+      'Show on globe',
+      live(
+        () => I.visible,
+        (v) => (I.visible = v),
+        'check',
+      ),
+    ),
+    row(
+      'Opacity',
+      live(
+        () => I.opacity,
+        (v) => (I.opacity = v),
+        'range',
+        { min: 0, max: 1, step: 0.05 },
+      ),
+    ),
+    row(
+      'Store inside the JSON',
+      live(
+        () => I.embed,
+        (v) => (I.embed = v),
+        'check',
+      ),
+    ),
+    head('Projection of the image'),
+  );
+  projFields(B, I, imageChanged, true);
+  B.append(
+    el(
+      'div',
+      { class: 'btns' },
+      btn('Replace image', () => $('imgfile').click()),
+      btn(
+        'Remove',
+        () => {
+          state.doc.image = null;
+          commit();
+          imageChanged();
+          panel();
+        },
+        { class: 'danger' },
+      ),
+    ),
+  );
+}
+export async function loadImage(file) {
+  if (!file) return;
+  const url = await new Promise((r, j) => {
+    const f = new FileReader();
+    f.onload = () => r(f.result);
+    f.onerror = j;
+    f.readAsDataURL(file);
+  }).catch(() => null);
+  if (!url) return toast('That image could not be read.');
+  const ref = uid('i');
+  imgSrc[ref] = url;
+  const o = state.doc.image;
+  state.doc.image = {
+    name: file.name,
+    ref,
+    id: 'equirect',
+    lon: 0,
+    lat: 0,
+    spin: 0,
+    pole: 'vertex',
+    radius: 90,
+    double: false,
+    opacity: 1,
+    visible: true,
+    embed: true,
+    ...(o
+      ? {
+          id: o.id,
+          lon: o.lon,
+          lat: o.lat,
+          spin: o.spin,
+          pole: o.pole,
+          radius: o.radius,
+          double: !!o.double,
+          opacity: o.opacity,
+          embed: o.embed,
+        }
+      : {}),
+  };
+  commit();
+  await imageChanged();
+  state.tab = 'image';
+  panel();
+}

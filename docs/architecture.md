@@ -1,0 +1,79 @@
+# Architecture
+
+## Layout
+
+```
+index.html        page markup
+src/main.js       startup, and the debug handle
+src/styles.css
+src/core/         geometry. No DOM, no imports from src/app (enforced by lint)
+src/app/          state, drawing, input, panels, files
+tests/unit/       Node tests for src/core
+tests/e2e/        Playwright tests against the built file
+examples/         a sample map
+```
+
+Each module starts with a comment saying what it is for.
+
+## Conventions
+
+- **World frame:** x points to lat 0 lon 0, y to lat 0 lon 90E, z to the north pole.
+- **Local frame:** the world turned by a projection's orientation. A projection is centered on +x, with north towards +z.
+- **Plane:** what a projection returns. y points up. Pixels are `cx + x * s`, `cy - y * s`, with `T = { s, cx, cy }`.
+- Rings run counterclockwise seen from outside the sphere, with the inside on the left. `orientRing()` guarantees it.
+- Widths and text sizes are in 1/1200 of the flat map's width, so preview and exports look the same. On the globe they are pixels.
+
+Short names used throughout: `v` a unit vector, `P` a projection, `T` a plane-to-pixel transform, `u` the size of one style unit in pixels, `sel` and `vsel` the selected object and point ids.
+
+## From document to pixels
+
+1. `makeProj(cfg)` in `core/projections.js` builds a projection:
+   - `R`, `R0`: world to local matrices. `R` includes a tiny rotation (3e-7 rad), explained below. `R0` does not.
+   - `fwd(v)`, `inv(x, y)`: local vector to plane and back. `inv` returns `null` outside the map.
+   - `bounds`, `outline`, `folds`: for fitting, clipping and drawing the frame.
+   - `pieces`: the parts between cuts. One for world maps (cut at the antimeridian), one or two discs for azimuthal maps, one per face for polyhedra.
+2. `strokePath()` and `fillPath()` in `core/clip.js` clip arcs and rings to each piece and return plane polylines.
+3. `layerItems()` and `gridItems()` in `app/scene.js` turn the document into a display list.
+4. `paintMap()` draws that list to a canvas. `svgText()` in `app/export.js` writes the same list as SVG.
+
+The globe is just another projection (orthographic, centered on the camera) and uses the same path.
+
+### Clipping
+
+Each piece has `clip(a, b, out)`, which pushes the visible parts of an arc. Where a part starts or ends on the piece's border, it also gives the position along that border as a number from 0 to `L`, counterclockwise. `fillPath()` joins the parts by walking the border from each exit to the next entry. A ring that never meets the border is either inside, outside, or around the whole piece, which one point test settles.
+
+This works for polygons of any size, including those around a pole or larger than a hemisphere.
+
+The tiny rotation in `R` is there because snapping puts points exactly on poles, the antimeridian and face edges, where "inside or outside" has no answer. Turning everything by an invisible amount avoids that. Do not remove it. Use `R` for shapes and `R0` for images, the pointer and grid placement.
+
+## State and history
+
+`app/state.js` holds one mutable `state` object. `state.doc` is the document, and is the only part that is saved or undone.
+
+To change the document: modify it, then call `commit()`. That removes unused points, stores an undo step, redraws and schedules an autosave. While a gesture is in progress, change the document and call `dirtyAll()`, then `commit()` once at the end. `restore(state.lastSnapshot)` abandons uncommitted changes.
+
+`panel()` rebuilds the side panel from state. Call it when the selection or the shown fields change.
+
+## Import
+
+SVG and GeoJSON both become the same flat shapes (`app/import-svg.js`, `geoShapes()`), then `placeShapes()` puts them on the sphere. Straight segments are subdivided until they match the great circles closely enough.
+
+SVG files are untrusted. They are laid out in a sandboxed frame with scripts and network turned off, which lets the browser resolve stylesheets and transforms. Keep the `sandbox` attribute and the content security policy. The build prints a warning about that policy, which can be ignored: the plugin mistakes the frame's policy for the page's own.
+
+## Recipes
+
+**Add a world map projection:** add it to `PROJ` and `CYL` in `core/projections.js`. `CYL[id]` takes a latitude in radians and returns `[xScale, y]`, where x is longitude times `xScale`. The inverse is built automatically. Poles must be at a finite height.
+
+**Add an azimuthal projection:** add it to `PROJ` and `AZI`, as a pair of functions: radius from angle, and angle from radius.
+
+**Add a net:** add a branch to `solid()` in `core/solids.js`, listing faces with 3D and flat vertices, counterclockwise in both. Add it to `PROJ`, and to the solid test. Grids need all faces to be equal equilateral triangles.
+
+New projections appear in the menus on their own, and the projection tests pick them up from `PROJ`.
+
+**Add a tool:** add it to `TOOLS` in `app/drawing.js`, add its button to `index.html`, and handle it in `clickDraw()` or in `app/pointer-globe.js`.
+
+**Add a style property:** add a default to `STYLE` in `app/document.js` (loading validates against it), a field in `styleSection()` in `app/panel.js`, and drawing in both `paint()` and `svgText()`.
+
+## Debugging
+
+In development, or with `#debug` at the end of the address, `window.sd` exposes the state and most functions. For example, `sd.state.doc` or `sd.toLL(sd.getPoint(id))`. The browser tests rely on it.

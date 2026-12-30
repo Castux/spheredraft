@@ -1,0 +1,59 @@
+# SphereDraft
+
+Draw maps directly on a sphere, then project them flat. Made with hex maps for games in mind, but useful for any world map. A companion to [PolyGlobe](https://snake-eyes.io/ico/).
+
+**Use it online: <https://castux.github.io/spheredraft/>**
+
+![The globe editor on the left, the projected icosahedron net on the right](docs/screenshot.png)
+
+- **Drawing on the globe:** polylines, polygons, freehand, points of interest and labels, in layers. Neighboring shapes can share border points.
+- **Editing:** move, scale, rotate, insert and delete points, copy and paste, undo.
+- **14 projections:** five world maps, five polyhedral nets and four azimuthal, the last with an optional double hemisphere.
+- **Templates:** hexes or triangles built on the polyhedron's faces, lat/long squares, lat/long lines.
+- **Background images** in any of those projections.
+- **Files:** JSON for saving, PNG and SVG export, SVG and GeoJSON import.
+
+It runs entirely in the browser. There is no server, no account and no runtime dependency.
+
+## Getting started
+
+You need Node 22.18 or later.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the address it prints. To try it with content, use Open and pick `examples/demo.json`.
+
+## Commands
+
+| Command            | What it does                                                 |
+| ------------------ | ------------------------------------------------------------ |
+| `npm run dev`      | Development server with live reload                          |
+| `npm run build`    | Builds `dist/index.html`, one self-contained file            |
+| `npm run preview`  | Serves the build locally                                     |
+| `npm test`         | Unit tests for the geometry core, about 2 seconds            |
+| `npm run test:e2e` | Builds, then tests the build in Chromium                     |
+| `npm run lint`     | ESLint and a Prettier check                                  |
+| `npm run format`   | Formats everything                                           |
+| `npm run check`    | Lint, unit tests and browser tests. Run this before you push |
+
+The browser tests need Chromium once: `npx playwright install chromium`. To use a browser you already have, set `PW_CHROMIUM` to its path.
+
+## Deploying
+
+Every push to `main` runs `npm run check` on GitHub, then publishes the build to GitHub Pages.
+
+To host it elsewhere, upload `dist/index.html` anywhere, for example next to PolyGlobe. It also works when opened from disk. Saving in place needs Chrome or Edge, and `https` or `localhost` when served. Other browsers download the JSON instead.
+
+## Documentation
+
+- [HANDOVER.md](HANDOVER.md): current state, decisions, known limits, what to do next
+- [docs/architecture.md](docs/architecture.md): how the code fits together, and how to add a projection or a tool
+- [docs/file-format.md](docs/file-format.md): the JSON format
+- [CHANGELOG.md](CHANGELOG.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,65 @@
+# File format
+
+A map is a JSON file with `"format": "spheredraft"` and `"version": 1`. See `examples/demo.json`.
+
+```json
+{
+  "format": "spheredraft",
+  "version": 1,
+  "name": "Demo world",
+  "background": "#cfe3ea",
+  "image": null,
+  "points": { "p1": [0.8214, -0.3744, 0.4304] },
+  "layers": [
+    {
+      "id": "L1",
+      "name": "Land",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "style": {},
+      "objects": [{ "id": "o1", "type": "poi", "name": "Port Hale", "pts": ["p1"] }]
+    }
+  ],
+  "output": {},
+  "view": { "lon": 0, "lat": 20 }
+}
+```
+
+## Points
+
+`points` maps an id to a unit vector `[x, y, z]`, saved with nine decimals. x points to lat 0 lon 0, y to lat 0 lon 90E, z to the north pole. Vectors are normalized again on loading.
+
+Objects refer to points by id. Two objects with the same id share that point: moving it moves both.
+
+## Layers and objects
+
+Layers are listed bottom to top, and so are the objects in them.
+
+| Field    | Meaning                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| `type`   | `line`, `polygon`, `poi` or `label`                                                                  |
+| `pts`    | Point ids: at least 2 for a line, 3 for a polygon, exactly 1 otherwise. Polygons close by themselves |
+| `name`   | Name, or the text of a label                                                                         |
+| `invert` | `true` when a polygon covers the larger side of its ring                                             |
+| `style`  | Only the properties that differ from the layer's `style`                                             |
+
+Edges are the shortest great-circle arcs between consecutive points. Two neighbors must not be exactly opposite.
+
+Style properties and their defaults are in `STYLE` in `src/app/document.js`. Colors are always `#rrggbb`. Sizes are in 1/1200 of the flat map's width.
+
+## Output
+
+`output` holds the settings of the Map tab: projection `id`, orientation (`lon`, `lat`, `spin`, `pole`), `radius`, `double`, grid and export options. Defaults are in `OUT` in `src/app/document.js`. Projection ids are the keys of `PROJ` in `src/core/projections.js`.
+
+## Background image
+
+`image` is `null` or an object with the image's own projection settings (`id`, `lon`, `lat`, `spin`, `pole`, `radius`, `double`), plus `name`, `opacity`, `visible` and `embed`. When `embed` is true, `src` contains the image as a data URL.
+
+## Loading
+
+`parseDoc()` in `src/app/files.js` validates everything. Unknown fields are dropped, wrong values fall back to defaults, objects with too few valid points are skipped and reported, and a higher `version` is refused. When you change the format in a way old versions cannot read, raise `version` and convert older files in `parseDoc()`.
+
+## Clipboard
+
+Copied objects use `"format": "spheredraft-clip"` with `points` and `objects`, each object carrying its full style.
