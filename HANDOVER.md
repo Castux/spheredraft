@@ -48,4 +48,4 @@ Everything in the README works. The tool began as a single generated HTML file. 
 
 ## Publishing
 
-The code is at <https://github.com/Castux/spheredraft>. `.github/workflows/ci.yml` runs `npm run check` on every push and pull request. On pushes to `main` it then publishes `dist/` to <https://castux.github.io/spheredraft/>. There are no releases or version tags.
+The code is at <https://github.com/Castux/spheredraft>. `.github/workflows/ci.yml` runs `npm run check` on every push and pull request. On pushes to `main` it then publishes `dist/` to <https://snake-eyes.io/spheredraft/>. There are no releases or version tags.

@@ -2,7 +2,7 @@
 
 Draw maps directly on a sphere, then project them flat. Made with hex maps for games in mind, but useful for any world map. A companion to [PolyGlobe](https://snake-eyes.io/ico/).
 
-**Use it online: <https://castux.github.io/spheredraft/>**
+**Use it online: <https://snake-eyes.io/spheredraft/>**
 
 ![The globe editor on the left, the projected icosahedron net on the right](docs/screenshot.png)
 
