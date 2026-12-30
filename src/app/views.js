@@ -10,6 +10,7 @@ import { outKey, outProj } from './caches.js';
 import { paintMap, tracePath } from './scene.js';
 import { edgesOf } from './picking.js';
 import { drawXf } from './transform.js';
+import { measureEnds } from './measure.js';
 
 export const globeCanvas = $('globe');
 export const flatCanvas = $('flat');
@@ -202,6 +203,14 @@ function overlay() {
     for (const p of v) {
       const s = toScr(p);
       if (s && !state.draft.free) box(s, 3.2, false);
+    }
+  }
+  const Me = measureEnds();
+  if (Me) {
+    if (Me.length > 1) path(Me, false, 2, [7, 4]);
+    for (const p of Me) {
+      const s = toScr(p);
+      if (s) box(s, 3.2, true);
     }
   }
   if (state.cursor && state.cursor.kind && !state.globeMoving) {

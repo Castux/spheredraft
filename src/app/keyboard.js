@@ -8,6 +8,7 @@ import { deleteSelection, duplicate } from './editing.js';
 import { panel } from './panel.js';
 import { openFile, save } from './files.js';
 import { openHelp } from './help.js';
+import { clearMeasure } from './measure.js';
 
 export function initKeyboard() {
   addEventListener('keydown', (e) => {
@@ -62,6 +63,7 @@ export function initKeyboard() {
     }
     if (k === 'escape') {
       if (state.draft) cancelDraft();
+      else if (state.measure) clearMeasure();
       else if (vsel.size) vsel.clear();
       else if (sel.size) sel.clear();
       else setTool('select');
@@ -70,6 +72,7 @@ export function initKeyboard() {
     }
     if (k === 'delete' || k === 'backspace') {
       e.preventDefault();
+      if (state.tool === 'measure') return clearMeasure();
       return deleteSelection();
     }
     if (t === globeCanvas && k.startsWith('arrow')) {

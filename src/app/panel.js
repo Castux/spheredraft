@@ -9,6 +9,7 @@ import { gridGeo, imageChanged, outProj } from './caches.js';
 import { dirtyAll } from './views.js';
 import { antipodal, badEdges } from './picking.js';
 import { draftBar, setTool } from './drawing.js';
+import { measureBar, measureText } from './measure.js';
 import {
   canMerge,
   canSplit,
@@ -93,6 +94,7 @@ export function panel() {
   (state.tab === 'layers' ? layersTab : state.tab === 'map' ? mapTab : imageTab)(B);
   B.scrollTop = sc;
   $('docname').value = state.doc.name;
+  measureBar();
 }
 function layersTab(B) {
   const list = el('div', { class: 'layers' });
@@ -227,6 +229,18 @@ function layersTab(B) {
         'color',
       ),
     ),
+    Object.assign(
+      row(
+        'Sphere radius',
+        live(
+          () => state.doc.sphereRadius,
+          (v) => (state.doc.sphereRadius = v),
+          'num',
+          { min: 1e-9, step: 'any', after: (done) => done && panel() },
+        ),
+      ),
+      { title: 'For lengths and areas, in any unit. 6371 gives kilometers on the Earth.' },
+    ),
   );
   const O = [...sel].map(objOf).filter(Boolean);
   if (O.length) {
@@ -258,6 +272,9 @@ function layersTab(B) {
             `${one.pts.length} points${sh ? `, ${sh} shared` : ''}${vsel.size ? `, ${vsel.size} selected` : ''}`,
           ),
         );
+    }
+    if (O.some(isPath)) B.append(el('p', { class: 'note', id: 'measures' }, measureText(O)));
+    if (one) {
       const pid = isPath(one) ? (vsel.size === 1 ? [...vsel][0] : null) : one.pts[0];
       if (pid && getPoint(pid)) {
         const q = toLL(getPoint(pid));
@@ -303,6 +320,7 @@ function layersTab(B) {
                 else delete o.invert;
               }),
             'check',
+            { rebuild: true },
           ),
         ),
       );

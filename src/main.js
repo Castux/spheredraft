@@ -22,6 +22,7 @@ import { initClipboard } from './app/clipboard.js';
 import { initPointerGlobe } from './app/pointer-globe.js';
 import { initPointerFlat } from './app/pointer-flat.js';
 import { initKeyboard } from './app/keyboard.js';
+import { initMeasure } from './app/measure.js';
 import { initToolbar } from './app/toolbar.js';
 import EARTH from '../examples/earth.json?raw';
 
@@ -60,6 +61,7 @@ state.activeLayerId = state.doc.layers[0].id;
 initPointerGlobe();
 initPointerFlat();
 initKeyboard();
+initMeasure();
 initClipboard();
 initToolbar();
 state.lastSnapshot = history.snapshot();

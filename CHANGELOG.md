@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (2026-12-30)
+
+- Measure tool (M): click two points for the distance between them along the great circle. Snapping works as when drawing. Measures are not part of the map.
+- Selected shapes show their length, or their perimeter and area, in total when several are selected.
+- The sphere has a radius, `sphereRadius` in the file, in any unit. It defaults to 6371, which gives kilometers on the Earth.
+- Fixed: the panel did not update after switching "Fill the larger side".
+
 ## 0.5.0 (2026-12-30)
 
 - The tool opens with the Earth map when there is no last session to restore. New still starts a blank map. The built page grows from about 115 KB to 740 KB.

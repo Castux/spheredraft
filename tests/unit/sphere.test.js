@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { angle, cross, dot, fromLL, orient, toLL } from '../../src/core/vector.js';
-import { orientRing, ringContains, signedArea } from '../../src/core/arcs.js';
+import { orientRing, pathLength, ringArea, ringContains, signedArea } from '../../src/core/arcs.js';
 import { solid } from '../../src/core/solids.js';
 import { llGrid, polyGrid } from '../../src/core/grids.js';
 
@@ -68,4 +68,21 @@ test('lat/long lines take separate steps, and can leave out the equator', () => 
   const onEquator = (l) => l.every((v) => Math.abs(v[2]) < 1e-12);
   assert.ok(parallels.some(onEquator));
   assert.ok(!llGrid(30, 10, false, true).lines.some(onEquator));
+});
+
+test('pathLength and ringArea measure on the unit sphere', () => {
+  const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  const octant = [fromLL(0, 0), fromLL(90, 0), fromLL(0, 90)];
+  close(pathLength(octant, false), Math.PI);
+  close(pathLength(octant, true), (3 * Math.PI) / 2);
+  close(ringArea(octant), Math.PI / 2);
+  close(ringArea(octant.slice().reverse()), Math.PI / 2);
+  close(ringArea(octant, true), 4 * Math.PI - Math.PI / 2);
+  // a 1° square at the equator is about (π/180)² in area
+  const sq = [fromLL(0, 0), fromLL(1, 0), fromLL(1, 1), fromLL(0, 1)];
+  assert.ok(Math.abs(ringArea(sq) / (Math.PI / 180) ** 2 - 1) < 1e-3);
+  // the northern hemisphere, as a ring around the equator
+  const eq = [0, 90, 180, 270].map((l) => fromLL(l, 0));
+  close(pathLength(eq, true), 2 * Math.PI);
+  close(ringArea(eq), 2 * Math.PI);
 });

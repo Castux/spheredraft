@@ -49,6 +49,7 @@ export function parseDoc(text) {
   };
   N.name = String(d.name || 'Untitled world');
   N.background = col(d.background, N.background);
+  if (+d.sphereRadius > 0 && isFinite(d.sphereRadius)) N.sphereRadius = +d.sphereRadius;
   N.points = Object.create(null);
   for (const p in d.points) {
     const v = d.points[p];

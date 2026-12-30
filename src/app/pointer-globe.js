@@ -10,6 +10,7 @@ import { canDraw, clickDraw, endFree } from './drawing.js';
 import { anyAnti, mergePoint, removeObjects, removePoints } from './editing.js';
 import { pickXf, xfAz, xfPoint } from './transform.js';
 import { panel } from './panel.js';
+import { clickMeasure, measureBar } from './measure.js';
 
 const pointers = new Map();
 let pinch = null;
@@ -116,6 +117,7 @@ function endPointer(e) {
     if (o) removeObjects(new Set([o.id]));
     return;
   }
+  if (state.tool === 'measure') return clickMeasure(v, e);
   clickDraw(v, e);
 }
 export const setZoom = (z) => {
@@ -239,7 +241,7 @@ export function initPointerGlobe() {
     state.hover = v;
     readout(v);
     if (!state.drag) {
-      state.cursor = v && ['line', 'polygon', 'poi'].includes(state.tool) ? snapTo(v, e) : null;
+      state.cursor = v && ['line', 'polygon', 'poi', 'measure'].includes(state.tool) ? snapTo(v, e) : null;
       if (state.cursor && !state.cursor.kind) state.cursor = { v };
       if (state.tool === 'insert' && v) {
         const q = pickEdge(
@@ -248,6 +250,7 @@ export function initPointerGlobe() {
         );
         state.cursor = q ? { v: q.q, kind: 'edge' } : null;
       }
+      if (state.tool === 'measure') measureBar();
       dirtyAll();
       return;
     }

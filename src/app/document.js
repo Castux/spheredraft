@@ -76,6 +76,7 @@ export const newDoc = () => ({
   version: 1,
   name: 'Untitled world',
   background: '#cfe3ea',
+  sphereRadius: 6371, // for measuring, in any unit: 6371 gives kilometers on the Earth
   image: null,
   points: {},
   layers: [layer('Land'), layer('Rivers', { color: '#3a7ca5', width: 2, fill: false }), layer('Places')],

@@ -40,6 +40,10 @@ A point of interest is a single point with a name. Its layer decides whether it 
 
 Line widths, marker sizes and text sizes are in 1/1200 of the flat map's width. The flat preview and exports at any width look the same. On the globe, the same numbers are pixels.
 
+### Distances and areas
+
+Every length and area is measured on the sphere, along the same great circles the edges follow, so a measure does not depend on the projection. The sphere has a radius, set in the Layers tab, in whatever unit you choose: the default, 6371, makes the Earth's distances kilometers and its areas square kilometers. For an invented world, pick the radius that makes its distances what you want. The radius is saved with the map.
+
 ### The globe and the flat map
 
 You draw on the globe only. The flat map is a live preview of the projected map, with its own zoom; click it to turn the globe to that place.
@@ -63,6 +67,7 @@ The bottom right corner shows the latitude and longitude under the pointer.
 | Polygon           | P   | Click to add points. Click the first point, or press Enter, to close it. Shift-click a border point to follow that border to it |
 | Freehand          | F   | Hold the button and draw. Ending near the start makes a polygon                                                                 |
 | Point of interest | O   | Click to place it, then type its name in the panel                                                                              |
+| Measure           | M   | Click two points to measure the distance between them. See Measuring                                                            |
 
 New shapes go on the active layer, highlighted in the layer list. A locked or hidden layer cannot be drawn on.
 
@@ -80,6 +85,14 @@ The bar above the globe sets what the pointer snaps to while drawing or dragging
 - **share points:** a point snapped onto an existing point becomes that same point, and a point snapped onto an edge is added to that edge too. This is what makes borders shared. With it off, snapping only places the new point at the same position.
 
 Hold Ctrl (Cmd on a Mac) to turn snapping off for one click.
+
+## Measuring
+
+With the Measure tool (M), click two points on the globe. A bar above the globe shows the distance between them along the great circle, following the cursor until the second click. The next click starts a new measure, and Esc or Clear removes it. Snapping works as when drawing, so measuring between two places on the map is exact.
+
+A measure is not part of the map: it is not saved, exported or undone.
+
+For shapes, select them: the panel shows the length of polylines, and the perimeter and area of polygons, in total when several are selected. A polygon with "Fill the larger side" on counts the larger side.
 
 ## Editing
 
@@ -107,6 +120,7 @@ Hold Ctrl (Cmd on a Mac) to turn snapping off for one click.
 
 When shapes are selected, the Layers tab shows:
 
+- **Measures:** length, or perimeter and area. See Measuring.
 - **Name:** the name of a single selected shape, shown on the map for points of interest.
 - **Fill the larger side:** for polygons. See The inside of a polygon.
 - **On layer:** moves the selection to another layer, where it takes that layer's style.
@@ -138,7 +152,7 @@ The Layers tab lists layers from top to bottom. For each layer:
 - Lock prevents selecting and editing its objects,
 - the arrows move it up or down.
 
-Click a layer to make it active. Add layer and Delete layer act on the active layer; Undo brings a deleted layer back. Layer opacity applies to the whole layer. Background color is the sea, behind everything.
+Click a layer to make it active. Add layer and Delete layer act on the active layer; Undo brings a deleted layer back. Layer opacity applies to the whole layer. Background color is the sea, behind everything. Sphere radius sets the unit of measures, see Distances and areas.
 
 Below, the style of the active layer, in two groups. A layer shows only the groups for what it holds, and an empty layer shows both.
 
@@ -223,7 +237,8 @@ Drop a map file to open it, an SVG or GeoJSON file to import it, or an image to 
 | ------------------------ | ------------------------------------------------------------------ |
 | V I X                    | Select, insert point, delete                                       |
 | L P F O                  | Polyline, polygon, freehand, point of interest                     |
-| Enter, Esc               | Finish or cancel the shape being drawn                             |
+| M                        | Measure                                                            |
+| Enter, Esc               | Finish or cancel the shape being drawn; Esc also clears a measure  |
 | Backspace, Delete        | Remove the last drawn point, or delete the selection               |
 | Shift-click              | Add to the selection. While drawing, follow a border to that point |
 | Shift-drag               | Box select: shapes first, then points of the selected shapes       |

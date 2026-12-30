@@ -72,3 +72,16 @@ export function ringContains(r, p, ref) {
   } else run(ref, p);
   return c % 2 === 0;
 }
+/* Length of a path on the unit sphere, along great circles. Multiply by the radius. */
+export function pathLength(r, closed) {
+  let s = 0;
+  for (let i = 1; i < r.length; i++) s += angle(r[i - 1], r[i]);
+  if (closed && r.length > 2) s += angle(r[r.length - 1], r[0]);
+  return s;
+}
+/* Area a polygon covers on the unit sphere: its smaller side, or the larger one when inverted.
+   Multiply by the radius squared. */
+export function ringArea(r, invert) {
+  const s = signedArea(orientRing(r, invert));
+  return s < 0 ? s + 4 * PI : s;
+}

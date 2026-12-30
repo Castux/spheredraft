@@ -9,6 +9,7 @@ Draw maps directly on a sphere, then project them flat. Made with hex maps for g
 - **Drawing on the globe:** polylines, polygons, freehand and points of interest, in layers. Neighboring shapes can share border points.
 - **One style per layer:** every object on a layer looks the same, so each category of data gets its own layer. A point layer can show the point, its name or both.
 - **Editing:** move, scale, rotate, insert and delete points, merge and split shapes, copy and paste, undo.
+- **Measuring:** the distance between two points, and the length, perimeter and area of selected shapes, on a sphere of the radius you set, in any unit.
 - **14 projections:** five world maps, five polyhedral nets and four azimuthal, the last with an optional double hemisphere.
 - **Templates:** hexes or triangles built on the polyhedron's faces, lat/long squares, lat/long lines.
 - **Background images** in any of those projections.

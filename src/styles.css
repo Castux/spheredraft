@@ -224,7 +224,8 @@ canvas:focus-visible {
 .zoom button {
   padding: 4px 9px;
 }
-#draft {
+#draft,
+#measure {
   position: absolute;
   left: 50%;
   top: 10px;
@@ -236,6 +237,10 @@ canvas:focus-visible {
   border: 1px solid var(--accent);
   border-radius: 6px;
   padding: 5px 6px 5px 12px;
+}
+#measure {
+  white-space: nowrap;
+  max-width: calc(100% - 20px);
 }
 aside {
   background: var(--panel);

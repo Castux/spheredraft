@@ -8,6 +8,7 @@ import { commit, restore } from './history.js';
 import { dirtyAll, dirtyGlobe, globeCanvas } from './views.js';
 import { antipodal, dpx, placePoint, snapTo } from './picking.js';
 import { panel } from './panel.js';
+import { measureBar } from './measure.js';
 
 export const TOOLS = {
   select: [
@@ -37,11 +38,18 @@ export const TOOLS = {
     'O',
     'Click to place, then name it in the panel. The layer decides whether the point, the name or both show.',
   ],
+  measure: [
+    'Measure',
+    'M',
+    'Click two points for the distance between them, along the great circle. Esc clears.',
+  ],
 };
 export function setTool(t) {
   if (state.draft) cancelDraft();
   state.tool = t;
   state.cursor = null;
+  if (t !== 'measure') state.measure = null;
+  measureBar();
   for (const b of $('tools').querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', b.dataset.t === t);
   globeCanvas.className = t === 'select' ? 'cs' : 'cx';
   $('hint').textContent = TOOLS[t][2];

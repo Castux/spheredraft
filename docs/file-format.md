@@ -8,6 +8,7 @@ A map is a JSON file with `"format": "spheredraft"` and `"version": 1`. See `exa
   "version": 1,
   "name": "Demo world",
   "background": "#cfe3ea",
+  "sphereRadius": 6371,
   "image": null,
   "points": { "p1": [0.8214, -0.3744, 0.4304] },
   "layers": [
@@ -25,6 +26,8 @@ A map is a JSON file with `"format": "spheredraft"` and `"version": 1`. See `exa
   "view": { "lon": 0, "lat": 20 }
 }
 ```
+
+`sphereRadius` is the sphere's radius for measuring lengths and areas, in any unit. It must be above 0, and defaults to 6371, the Earth in kilometers.
 
 ## Points
 
