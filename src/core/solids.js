@@ -66,7 +66,7 @@ export function solid(kind, pole) {
     }
   } else if (kind === 'octabutterfly') {
     const E = (i) => fromLL(-180 + 90 * i, 0);
-    const A = [120, 180, 300, 0];
+    const A = [150, 210, 270, 330];
     for (let i = 0; i < 4; i++) {
       const p = [Math.cos(A[i] * RAD), Math.sin(A[i] * RAD)];
       const q = [Math.cos((A[i] + 60) * RAD), Math.sin((A[i] + 60) * RAD)];
