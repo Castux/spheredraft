@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (2026-12-30)
+
+- The tool opens with the Earth map when there is no last session to restore. New still starts a blank map. The built page grows from about 115 KB to 740 KB.
+- The layer style settings are grouped under "Polylines and polygons" and "Points and labels".
+- A user guide, `docs/guide.md`, covers every feature and the ideas behind them: great-circle edges, shared points, which side of a polygon is inside, one style per layer. The Help button (formerly Shortcuts) and the `?` key show it in the tool, with a table of contents.
+
 ## 0.4.0 (2026-12-30)
 
 - Merging two polygons gives their union. They no longer need to share points: overlapping shapes drawn separately merge, with new points where their outlines cross. Neighbors with a shared border still join along it exactly. A merge that would leave a hole, or of polygons that do not overlap, is refused with a message.

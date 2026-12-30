@@ -11,6 +11,7 @@ src/app/          state, drawing, input, panels, files
 tests/unit/       Node tests for src/core
 tests/e2e/        Playwright tests against the built file
 examples/         sample maps: an invented world, and the Earth from Natural Earth data
+docs/guide.md     the user guide, also built into the page and shown by Help
 ```
 
 Each module starts with a comment saying what it is for.
@@ -52,6 +53,8 @@ The tiny rotation in `R` is there because snapping puts points exactly on poles,
 
 To change the document: modify it, then call `commit()`. That removes unused points, stores an undo step, redraws and schedules an autosave. While a gesture is in progress, change the document and call `dirtyAll()`, then `commit()` once at the end. `restore(state.lastSnapshot)` abandons uncommitted changes.
 
+On startup, `start()` in `main.js` restores the autosaved session, or else loads `examples/earth.json`, which the build includes in the page (about 625 KB of its 740 KB). The browser tests wait for `state.ready`, then start each test from a blank map.
+
 `panel()` rebuilds the side panel from state. Call it when the selection or the shown fields change.
 
 ## Styles
@@ -89,6 +92,8 @@ New projections appear in the menus on their own, and the projection tests pick 
 **Add a tool:** add it to `TOOLS` in `app/drawing.js`, add its button to `index.html`, and handle it in `clickDraw()` or in `app/pointer-globe.js`.
 
 **Add a style property:** add a default to `STYLE` in `app/document.js` (loading validates against it), a field in `styleSection()` in `app/panel.js`, and drawing in both `paint()` and `svgText()`.
+
+**Change the guide:** edit `docs/guide.md`. The Help dialog (`app/help.js`) reads it with `core/markdown.js`, which knows only headings, paragraphs, `- ` lists, tables, bold, code and links. A unit test fails if the guide uses anything else. Links inside the repository show as plain text in the dialog.
 
 ## Debugging
 

@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 2026-12-30, version 0.4.0.
+State of the project on 2026-12-30, version 0.5.0.
 
 ## Where it stands
 
@@ -27,13 +27,11 @@ Everything in the README works. The tool began as a single generated HTML file. 
 | A polygon's inside is its smaller side, unless `invert` is set        | A ring on a sphere has two possible insides                                                                          |
 | Polyhedral faces use the gnomonic projection                          | Great circles stay straight within a face, and hex grids match across folds                                          |
 | Hexes follow the selected polyhedron                                  | Requested. Other projections fall back to the icosahedron                                                            |
-| Matching PolyGlobe's nets was not required                            | Decided by the owner                                                                                                 |
 | Drawing happens on the globe only, with a live flat preview           | Decided by the owner. Editing on the flat map would need care around cuts                                            |
 | One HTML file, no framework, no runtime dependency                    | Easy to host, and runs from disk                                                                                     |
 
 ## Known limits
 
-- PolyGlobe (an earlier draft) shares these layouts exactly: icosahedron and octahedron with a vertex at the pole, equirectangular, and the two-hemisphere stereographic. Its tetrahedron, butterfly and face-at-pole layouts differ. Matching them is not a goal.
 - An SVG export contains the projected map. Shapes cut by a map edge come back in pieces when reimported, so JSON is the master format.
 - The orthographic projection squeezes the rim, so images reimported from it lose detail there.
 - Lake shapes do not follow the background color, and they cover a background image.

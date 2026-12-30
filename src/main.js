@@ -23,26 +23,36 @@ import { initPointerGlobe } from './app/pointer-globe.js';
 import { initPointerFlat } from './app/pointer-flat.js';
 import { initKeyboard } from './app/keyboard.js';
 import { initToolbar } from './app/toolbar.js';
+import EARTH from '../examples/earth.json?raw';
 
+/* Nothing drawn or loaded since the page opened */
+const untouched = () =>
+  state.lastSnapshot === history.snapshot() && !history.undoStack.length && !state.draft;
+/* Returns whether the last session came back */
 async function restoreAutosave() {
   state.db = await files.openDB();
-  if (!state.db) return;
+  if (!state.db) return false;
   const text = await files.dbGet('doc');
-  const untouched = () =>
-    state.lastSnapshot === history.snapshot() && !history.undoStack.length && !state.draft;
-  if (!text || !untouched()) return;
+  if (!text || !untouched()) return false;
   try {
     const storedRef = JSON.parse(text).image?.ref;
     const image = await files.dbGet('img');
     const { d } = files.parseDoc(text);
-    if (!d.layers.some((l) => l.objects.length) && !d.image) return;
+    if (!d.layers.some((l) => l.objects.length) && !d.image) return false;
     if (d.image && image && image.ref === storedRef) documentModel.imgSrc[d.image.ref] = image.src;
     files.loadDoc(d);
     history.setDirty(true);
     toast('Restored your last session.');
+    return true;
   } catch (e) {
     console.warn('Autosave could not be restored', e);
+    return false;
   }
+}
+/* The last session if there is one, otherwise the Earth example */
+async function start() {
+  if (!(await restoreAutosave()) && untouched()) files.loadDoc(files.parseDoc(EARTH).d);
+  state.ready = true;
 }
 
 state.doc = documentModel.newDoc();
@@ -57,7 +67,7 @@ drawing.setTool('select');
 history.setDirty(false);
 panel();
 views.dirtyAll();
-restoreAutosave();
+start();
 
 /* Handle for the console and the browser tests: open the page with #debug */
 if (import.meta.env.DEV || location.hash === '#debug') {

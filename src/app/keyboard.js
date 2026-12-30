@@ -7,6 +7,7 @@ import { TOOLS, cancelDraft, finish, setTool } from './drawing.js';
 import { deleteSelection, duplicate } from './editing.js';
 import { panel } from './panel.js';
 import { openFile, save } from './files.js';
+import { openHelp } from './help.js';
 
 export function initKeyboard() {
   addEventListener('keydown', (e) => {
@@ -46,6 +47,7 @@ export function initKeyboard() {
       return dirtyGlobe();
     }
     if (cm || e.altKey) return;
+    if (e.key === '?') return openHelp();
     if (k === ' ' && (t === globeCanvas || t === document.body)) {
       e.preventDefault();
       state.spaceHeld = true;

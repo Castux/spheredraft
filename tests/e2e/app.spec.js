@@ -54,7 +54,12 @@ test.beforeEach(async ({ page }) => {
   errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/#debug');
-  await page.waitForFunction(() => window.sd && sd.state.globeView && sd.state.db);
+  await page.waitForFunction(() => window.sd && sd.state.globeView && sd.state.ready);
+  // the tests start from a blank map, as New gives, not the Earth map shown on opening
+  await page.evaluate(() => sd.loadDoc(sd.newDoc()));
+  // Screen positions come from the last globe drawing. Wait for the one that shows the blank map,
+  // or a redraw between computing a position and clicking it moves the target.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
@@ -543,6 +548,18 @@ test('without the file API, save downloads', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('Untitled-world.json');
 });
 
+test('the Earth map opens when there is no last session', async ({ page }) => {
+  await page.reload();
+  await page.waitForFunction(() => window.sd && sd.state.ready);
+  expect(await page.evaluate(() => [sd.state.doc.name, sd.state.dirty, sd.undoStack.length])).toEqual([
+    'Earth',
+    false,
+    0,
+  ]);
+  await page.click('#new'); // unedited, so nothing to confirm
+  expect(await page.evaluate(() => sd.state.doc.name)).toBe('Untitled world');
+});
+
 test('autosave survives a reload', async ({ page }) => {
   await addSquare(page);
   await page.waitForTimeout(1200);
@@ -602,3 +619,19 @@ for (const [file, name] of [
     await expect(page.locator('#docname')).toHaveValue(name);
     expect(JSON.parse(readFileSync(new URL(`../../examples/${file}`, import.meta.url))).version).toBe(1);
   });
+
+test('Help shows the guide, with contents that scroll to a section', async ({ page }) => {
+  await page.click('#help');
+  const d = page.locator('#helpd');
+  await expect(d).toBeVisible();
+  await expect(d.locator('h2')).toHaveText('SphereDraft guide');
+  await expect(d.locator('h3', { hasText: 'Concepts' })).toBeVisible();
+  await expect(d.locator('table').first()).toBeVisible();
+  await d.locator('.toc button', { hasText: 'Keyboard shortcuts' }).click();
+  await expect(d.locator('h3', { hasText: 'Keyboard shortcuts' })).toBeInViewport();
+  await d.locator('button', { hasText: 'Close' }).click();
+  await expect(d).toBeHidden();
+  await page.keyboard.press('?');
+  await expect(d).toBeVisible();
+  await expect(d.locator('#helpbody nav')).toHaveCount(1);
+});

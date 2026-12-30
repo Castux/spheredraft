@@ -84,6 +84,7 @@ function live(get, set, kind, o = {}) {
 }
 const btn = (t, f, o = {}) => el('button', { type: 'button', onclick: f, ...o }, t);
 const head = (t) => el('h3', {}, t);
+const subhead = (t) => el('h4', {}, t);
 export function panel() {
   for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.p === state.tab);
   const B = $('body');
@@ -402,7 +403,7 @@ function styleSection(B, A) {
   const re = { rebuild: true };
   B.append(head(`Style of layer "${A.name}"`));
   if (has('line') || has('polygon')) {
-    B.append(f('Line', 'stroke', 'check', re));
+    B.append(subhead('Polylines and polygons'), f('Line', 'stroke', 'check', re));
     if (s.stroke)
       B.append(
         f('Line color', 'color', 'color'),
@@ -437,7 +438,7 @@ function styleSection(B, A) {
       );
   }
   if (!has('poi')) return;
-  B.append(f('Show point', 'showMarker', 'check', re));
+  B.append(subhead('Points and labels'), f('Show point', 'showMarker', 'check', re));
   if (s.showMarker)
     B.append(
       f('Marker', 'marker', 'select', op('circle', 'square', 'diamond', 'triangle', 'star')),

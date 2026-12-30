@@ -26,6 +26,7 @@ export const state = {
   fileHandle: null, // open file, where the File System Access API exists
   dirty: false,
   db: null, // IndexedDB for autosave, null when unavailable
+  ready: false, // startup has finished: the last session or the Earth example is loaded
 };
 /* Selected object ids, and selected point ids within them */
 

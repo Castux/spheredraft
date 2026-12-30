@@ -1,6 +1,6 @@
 # SphereDraft
 
-Draw maps directly on a sphere, then project them flat. Made with hex maps for games in mind, but useful for any world map. A companion to [PolyGlobe](https://snake-eyes.io/ico/).
+Draw maps directly on a sphere, then project them flat. Made with hex maps for games in mind, but useful for any world map.
 
 **Use it online: <https://snake-eyes.io/spheredraft/>**
 
@@ -14,6 +14,8 @@ Draw maps directly on a sphere, then project them flat. Made with hex maps for g
 - **Background images** in any of those projections.
 - **Files:** JSON for saving, PNG and SVG export, SVG and GeoJSON import.
 
+The [guide](docs/guide.md) explains every feature and the ideas behind them. The same text opens in the tool with Help or the `?` key.
+
 It runs entirely in the browser. There is no server, no account and no runtime dependency.
 
 ## Getting started
@@ -25,7 +27,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. To try it with content, use Open and pick one of the examples:
+Open the address it prints. The tool opens with the Earth map, unless it can restore your last session. New starts a blank map. Both examples can also be opened with Open:
 
 - `examples/earth.json`: the world's countries and the capitals of over 5 million people, from [Natural Earth](https://www.naturalearthdata.com/) (public domain, 1:110m)
 - `examples/demo.json`: a small invented world, with shared borders and a polygon around a pole
@@ -49,7 +51,7 @@ The browser tests need Chromium once: `npx playwright install chromium`. To use 
 
 Every push to `main` runs `npm run check` on GitHub, then publishes the build to GitHub Pages.
 
-To host it elsewhere, upload `dist/index.html` anywhere, for example next to PolyGlobe. It also works when opened from disk. Saving in place needs Chrome or Edge, and `https` or `localhost` when served. Other browsers download the JSON instead.
+To host it elsewhere, upload `dist/index.html` anywhere. It also works when opened from disk. Saving in place needs Chrome or Edge, and `https` or `localhost` when served. Other browsers download the JSON instead.
 
 ## Documentation
 

@@ -10,6 +10,7 @@ import { setZoom } from './pointer-globe.js';
 import { zoomFlat } from './pointer-flat.js';
 import { loadImage, panel } from './panel.js';
 import { autosave, canDiscard, loadDoc, openFile, readFile, save } from './files.js';
+import { openHelp } from './help.js';
 
 export function initToolbar() {
   $('new').onclick = () => {
@@ -23,7 +24,7 @@ export function initToolbar() {
   $('saveas').onclick = () => save(true);
   $('undo').onclick = undo;
   $('redo').onclick = redo;
-  $('help').onclick = () => $('helpd').showModal();
+  $('help').onclick = openHelp;
   $('docname').onchange = (e) => {
     state.doc.name = e.target.value.trim() || 'Untitled world';
     commit();

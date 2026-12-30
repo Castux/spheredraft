@@ -14,7 +14,7 @@
       ><button id="saveas">Save as</button>
       <button id="import" title="Import SVG or GeoJSON. You can also paste SVG code.">Import</button>
       <button id="undo">Undo</button><button id="redo">Redo</button> <span id="fstate"></span
-      ><span class="sp"></span><button id="help">Shortcuts</button>
+      ><span class="sp"></span><button id="help" title="Guide and keyboard shortcuts (?)">Help</button>
     </header>
     <main>
       <nav id="tools" aria-label="Tools">
@@ -95,32 +95,8 @@
     </main>
     <footer><span id="hint"></span><span id="pos"></span></footer>
     <div id="toast" role="status"></div>
-    <dialog id="helpd">
-      <h2>Shortcuts</h2>
-      <dl>
-        <dt>V I X</dt>
-        <dd>Select, insert point, delete</dd>
-        <dt>L P F O</dt>
-        <dd>Polyline, polygon, freehand, point of interest</dd>
-        <dt>Enter / Esc</dt>
-        <dd>Finish or cancel the shape being drawn</dd>
-        <dt>Backspace</dt>
-        <dd>Remove the last drawn point, or delete the selection</dd>
-        <dt>Shift-click</dt>
-        <dd>Add to the selection. While drawing, follow an existing border to that point</dd>
-        <dt>Shift-drag</dt>
-        <dd>Box select: shapes first, then points of the selected shapes</dd>
-        <dt>Ctrl or Cmd held</dt>
-        <dd>Turn off snapping for that click</dd>
-        <dt>Right-drag, Space-drag</dt>
-        <dd>Rotate the globe with any tool</dd>
-        <dt>Shift while rotating</dt>
-        <dd>Turn a shape in steps of 15°</dd>
-        <dt>Ctrl/Cmd + C, X, V</dt>
-        <dd>Copy, cut, paste. Paste also takes SVG code and GeoJSON from other programs</dd>
-        <dt>Ctrl/Cmd + Z, Y, D, A, S, O</dt>
-        <dd>Undo, redo, duplicate, select all, save, open</dd>
-      </dl>
+    <dialog id="helpd" aria-label="Guide">
+      <div id="helpbody"></div>
       <form method="dialog"><button class="pri">Close</button></form>
     </dialog>
     <dialog id="impd">
