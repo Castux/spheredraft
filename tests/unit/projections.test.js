@@ -4,6 +4,7 @@ import { angle, matVec } from '../../src/core/vector.js';
 import { nearestOnArc, orientRing, ringContains } from '../../src/core/arcs.js';
 import { fillPath, strokePath } from '../../src/core/clip.js';
 import { makeProj } from '../../src/core/projections.js';
+import { boxOf, boxSampler, eqSampler, localPart, localSampler } from '../../src/core/raster.js';
 import { fromLL } from '../../src/core/vector.js';
 import { allConfigs, planarWinding, random, star } from './helpers.js';
 
@@ -100,4 +101,98 @@ test('strokes stay inside the map and never jump across a cut', () => {
 test('double hemisphere discs touch at the same place on the globe', () => {
   const P = makeProj({ id: 'stereo', lon: 20, lat: 40, double: true });
   assert.ok(angle(P.inv(-1e-7, 0), P.inv(1e-7, 0)) < 1e-5);
+});
+
+test('part of an equirectangular map is sampled inside its edges only', () => {
+  // 4 × 2 pixels: left half red, right half blue
+  const data = new Uint8ClampedArray(4 * 2 * 4);
+  for (let i = 0; i < 8; i++) data.set(i % 4 < 2 ? [255, 0, 0, 255] : [0, 0, 255, 255], i * 4);
+  const img = { w: 4, h: 2, data };
+  const o = [0, 0, 0, 0];
+  for (const [box, inside, outside] of [
+    [
+      { west: 10, east: 50, south: 20, north: 40 },
+      [
+        [15, 30, 'red'],
+        [45, 30, 'blue'],
+      ],
+      [
+        [5, 30],
+        [30, 45],
+        [55, 30],
+      ],
+    ],
+    // across the 180° meridian
+    [
+      { west: 170, east: -170, south: -10, north: 10 },
+      [
+        [172, 0, 'red'],
+        [-172, 0, 'blue'],
+      ],
+      [
+        [160, 0],
+        [-160, 0],
+      ],
+    ],
+  ]) {
+    const b = boxOf(box);
+    for (const S of [boxSampler(img, b), eqSampler({ ...img, box: b })]) {
+      for (const [lon, lat, c] of inside) {
+        S(fromLL(lon, lat), o);
+        assert.equal(o[3], 255);
+        assert.equal(c === 'red' ? o[0] : o[2], 255, `${lon}, ${lat}`);
+      }
+      for (const [lon, lat] of outside) {
+        S(fromLL(lon, lat), o);
+        assert.equal(o[3], 0, `${lon}, ${lat}`);
+      }
+    }
+  }
+});
+
+test('a local map is the same shape wherever it is placed, even on a pole', () => {
+  const w = 300;
+  const h = 200;
+  // the corners of the picture, seen from its centre: same distances and bearings anywhere
+  const shape = (I) => {
+    const L = localPart(I, w, h);
+    const c = L.toWorld(0, 0);
+    return [
+      [L.X, L.Y],
+      [-L.X, L.Y],
+      [L.X * 0.3, -L.Y],
+    ].map(([x, y]) => {
+      const v = L.toWorld(x, y);
+      // round trip through the plane
+      const p = L.toPlane(v);
+      assert.ok(Math.abs(p[0] - x) < 1e-9 && Math.abs(p[1] - y) < 1e-9);
+      return angle(c, v);
+    });
+  };
+  for (const id of ['stereo', 'laea', 'aeqd']) {
+    const a = shape({ id, lon: 10, lat: 0, spin: 0, width: 40 });
+    for (const [lon, lat, spin] of [
+      [-120, 89.9, 30],
+      [0, 90, 0],
+      [45, -90, -70],
+      [170, 60, 180],
+    ])
+      shape({ id, lon, lat, spin, width: 40 }).forEach((b, i) => assert.ok(Math.abs(b - a[i]) < 1e-9, id));
+  }
+  // width is measured in degrees of arc across the middle
+  const L = localPart({ id: 'stereo', lon: 0, lat: 0, spin: 0, width: 40 }, w, h);
+  assert.ok(Math.abs(angle(L.toWorld(-L.X, 0), L.toWorld(L.X, 0)) - (40 * Math.PI) / 180) < 1e-9);
+  // the picture is sampled inside its rectangle only; up is north with no rotation
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.set(i < (w * h) / 2 ? [255, 0, 0, 255] : [0, 0, 255, 255], i * 4);
+  const S = localSampler({ w, h, data }, { id: 'stereo', lon: 0, lat: 0, spin: 0, width: 40 });
+  const o = [0, 0, 0, 0];
+  S(fromLL(0, 5), o);
+  assert.deepEqual([o[0], o[3]], [255, 255]);
+  S(fromLL(0, -5), o);
+  assert.deepEqual([o[2], o[3]], [255, 255]);
+  for (const p of [fromLL(25, 0), fromLL(0, 16), fromLL(180, 0)]) {
+    S(p, o);
+    assert.equal(o[3], 0);
+  }
 });

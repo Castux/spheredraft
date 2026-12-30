@@ -5,6 +5,7 @@
 - Removed the small demo map, `examples/demo.json`. The Earth and Agareth examples show more.
 - The octahedron butterfly now joins its two halves along an edge, as Cahill and Waterman butterflies do: the four northern faces fan around the pole without gaps, with the southern faces hanging below. Before, the halves touched only at the pole.
 - Shift-drag now always draws a selection box, even when it starts on a shape. Before, starting on a shape moved it, so a border between two polygons could not be boxed. Shift-click still adds or removes a shape or point.
+- The background image can be part of a map, such as one continent, so regional maps can be traced one at a time. It is moved, scaled and turned by dragging it on the globe, or placed by typing values. A local map drawn flat is placed in a stereographic projection (or equal-area, or equidistant) centered on itself, so it keeps its shape anywhere, even over a pole. A part of an equirectangular map is placed by the longitudes and latitudes of its edges. Either keeps its full resolution on the globe.
 
 ## 0.7.0 (2026-12-30)
 

@@ -9,6 +9,7 @@ import { dirtyAll, dirtyGlobe, globeCanvas } from './views.js';
 import { antipodal, dpx, placePoint, snapTo } from './picking.js';
 import { panel } from './panel.js';
 import { measureBar } from './measure.js';
+import { setPlacing } from './image-place.js';
 
 export const TOOLS = {
   select: [
@@ -46,6 +47,10 @@ export const TOOLS = {
 };
 export function setTool(t) {
   if (state.draft) cancelDraft();
+  if (state.imgPlace) {
+    setPlacing(false);
+    panel();
+  }
   state.tool = t;
   state.cursor = null;
   if (t !== 'measure') state.measure = null;

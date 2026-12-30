@@ -56,7 +56,7 @@ Objects have no style of their own: every object on a layer is drawn with the la
 
 ## Background image
 
-`image` is `null` or an object with the image's own projection settings (`id`, `lon`, `lat`, `spin`, `pole`, `radius`, `double`), plus `name`, `opacity`, `visible` and `embed`. When `embed` is true, `src` contains the image as a data URL.
+`image` is `null` or an object with the image's own projection settings (`id`, `lon`, `lat`, `spin`, `pole`, `radius`, `double`), plus `name`, `opacity`, `visible` and `embed`. When `part` is true, the image is instead part of a map. With `id` `stereo`, `laea` or `aeqd`, it is a local map centered on `lon`, `lat`, turned by `spin`, and `width` degrees of arc across its middle; its height follows from the picture's proportions. With `id` `equirect`, its edges are `west`, `east`, `south` and `north` in degrees (with `aspect` true, `south` follows from the others and the picture's proportions). When `embed` is true, `src` contains the image as a data URL.
 
 ## Loading
 

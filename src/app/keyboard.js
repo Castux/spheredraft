@@ -1,5 +1,6 @@
 /* Keyboard shortcuts. */
 import { sel, state, vsel } from './state.js';
+import { setPlacing } from './image-place.js';
 import { editable } from './document.js';
 import { redo, undo } from './history.js';
 import { dirtyGlobe, globeCanvas } from './views.js';
@@ -63,6 +64,7 @@ export function initKeyboard() {
     }
     if (k === 'escape') {
       if (state.draft) cancelDraft();
+      else if (state.imgPlace) setPlacing(false);
       else if (state.measure) clearMeasure();
       else if (vsel.size) vsel.clear();
       else if (sel.size) sel.clear();

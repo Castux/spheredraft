@@ -21,7 +21,8 @@ export const state = {
 
   globeView: null, // {P, T, w, h} of the last globe drawing
   flatView: null, // same for the flat map
-  img: null, // decoded background image: {ref, w, h, data, eq, sampler}
+  img: null, // decoded background image: {ref, w, h, data, sampler, view}: view is the fast sampler for the screen
+  imgPlace: false, // moving and scaling part of a map on the globe, see app/image-place.js
 
   fileHandle: null, // open file, where the File System Access API exists
   dirty: false,

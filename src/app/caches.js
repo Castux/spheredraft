@@ -2,7 +2,7 @@
 import { clamp, fromLL, orient } from '../core/vector.js';
 import { PROJ, makeProj } from '../core/projections.js';
 import { llGrid, polyGrid } from '../core/grids.js';
-import { imageSampler } from '../core/raster.js';
+import { boxOf, boxSampler, eqSampler, imageSampler, localSampler } from '../core/raster.js';
 import { state } from './state.js';
 import { el, toast } from './dom.js';
 import { imgSrc } from './document.js';
@@ -78,9 +78,24 @@ let imgTok = 0;
 function buildEq() {
   const I = state.doc.image;
   if (!state.img || !I) return;
-  const k = JSON.stringify(cfgOf(I));
+  const local = I.part && I.id !== 'equirect';
+  const k = JSON.stringify(local ? [I.id, I.lon, I.lat, I.spin, I.width] : I.part ? boxOf(I) : cfgOf(I));
   if (state.img.key === k) return;
   state.img.key = k;
+  state.img.n = (state.img.n || 0) + 1;
+  state.img.P = null;
+  if (local) {
+    // a local map is drawn straight from the picture
+    state.img.sampler = state.img.view = localSampler(state.img, I);
+    return;
+  }
+  if (I.part) {
+    // a part of an equirectangular map is its own cache, at full resolution
+    const box = boxOf(I);
+    state.img.sampler = boxSampler(state.img, box);
+    state.img.view = eqSampler({ w: state.img.w, h: state.img.h, data: state.img.data, box });
+    return;
+  }
   state.img.P = makeProj(cfgOf(I));
   state.img.sampler = imageSampler(state.img, state.img.P);
   const w = clamp(state.img.w, 512, 2048);
@@ -97,8 +112,7 @@ function buildEq() {
       d[z + 3] = o[3];
     }
   }
-  state.img.eq = { w, h, data: d };
-  state.img.n = (state.img.n || 0) + 1;
+  state.img.view = eqSampler({ w, h, data: d });
 }
 export async function imageChanged() {
   const I = state.doc.image;

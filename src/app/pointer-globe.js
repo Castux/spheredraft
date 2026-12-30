@@ -11,6 +11,7 @@ import { anyAnti, mergePoint, removeObjects, removePoints } from './editing.js';
 import { pickXf, xfAz, xfPoint } from './transform.js';
 import { panel } from './panel.js';
 import { clickMeasure, measureBar } from './measure.js';
+import { dragPlace, pickPlace } from './image-place.js';
 
 const pointers = new Map();
 let pinch = null;
@@ -32,6 +33,7 @@ function endPointer(e) {
   const v = fromScr(x, y);
   if (e.type === 'pointercancel') {
     state.marquee = null;
+    state.globeMoving = false;
     if (d.mode !== 'rot') {
       state.draft = state.draft && state.draft.free ? null : state.draft;
       if (!state.draft) restore(state.lastSnapshot);
@@ -39,6 +41,15 @@ function endPointer(e) {
     return;
   }
   if (d.mode === 'free') return endFree();
+  if (d.mode === 'img') {
+    if (d.moved) {
+      state.globeMoving = false;
+      commit();
+      panel();
+      dirtyAll();
+    }
+    return;
+  }
   if (d.moved) {
     if (d.mode === 'marq') {
       const [a, b, c, f] = state.marquee;
@@ -181,6 +192,12 @@ export function initPointerGlobe() {
       state.drag.pan = true;
       return;
     }
+    const pl = pickPlace(v, x, y);
+    if (pl) {
+      state.drag.mode = 'img';
+      state.drag.place = pl;
+      return;
+    }
     if (state.tool === 'free') {
       if (!canDraw()) {
         state.drag = null;
@@ -312,6 +329,11 @@ export function initPointerGlobe() {
         state.drag.orig = {};
         for (const p of ids) state.drag.orig[p] = getPoint(p);
       }
+    }
+    if (state.drag.mode === 'img') {
+      state.globeMoving = true;
+      dragPlace(state.drag.place, v, e.shiftKey);
+      return;
     }
     if (state.drag.mode === 'rot') {
       const s = state.globeView.T.s;

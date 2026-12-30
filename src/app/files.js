@@ -8,7 +8,7 @@ import { redoStack, round9, setDirty, snapshot, undoStack } from './history.js';
 import { imageChanged } from './caches.js';
 import { DASH, FONTS, MARK } from './scene.js';
 import { draftBar } from './drawing.js';
-import { panel } from './panel.js';
+import { PART_PROJ, panel } from './panel.js';
 import { download, slug } from './export.js';
 
 export function toJSON() {
@@ -117,12 +117,23 @@ export function parseDoc(text) {
       pole: 'vertex',
       radius: 90,
       double: false,
+      part: false,
+      west: -10,
+      east: 30,
+      south: 30,
+      north: 60,
+      width: 30,
+      aspect: true,
       opacity: 1,
       visible: true,
       embed: true,
     };
     const I = { ...D, ...like(d.image, D), ref: uid('i') };
+    I.south = clamp(I.south, -90, 90);
+    I.north = clamp(I.north, -90, 90);
     if (!PROJ[I.id]) I.id = 'equirect';
+    if (I.part && !PART_PROJ.includes(I.id)) I.id = 'stereo';
+    I.width = clamp(I.width, 0.5, 180);
     if (typeof d.image.src === 'string' && /^data:image\//.test(d.image.src)) imgSrc[I.ref] = d.image.src;
     N.image = I;
   }

@@ -2,7 +2,7 @@
 import { lerpN, matTVec, matVec, norm } from '../core/vector.js';
 import { makeProj } from '../core/projections.js';
 import { strokePath } from '../core/clip.js';
-import { eqSampler, rasterRows } from '../core/raster.js';
+import { rasterRows } from '../core/raster.js';
 import { sel, state, vsel } from './state.js';
 import { $, css, el } from './dom.js';
 import { getPoint, isPath, isPoly, objOf } from './document.js';
@@ -10,6 +10,7 @@ import { outKey, outProj } from './caches.js';
 import { paintMap, tracePath } from './scene.js';
 import { edgesOf } from './picking.js';
 import { drawXf } from './transform.js';
+import { placeShape } from './image-place.js';
 import { measureEnds } from './measure.js';
 
 export const globeCanvas = $('globe');
@@ -60,7 +61,7 @@ function fitCanvas(c) {
 }
 function rasterTo(store, key, P, w, h, T, step) {
   // draws the background image, cached on key
-  if (!state.img || !state.img.eq || !state.doc.image || !state.doc.image.visible) return null;
+  if (!state.img || !state.img.view || !state.doc.image || !state.doc.image.visible) return null;
   const k = [key, w, h, T.s, T.cx, T.cy, step, state.img.ref, state.img.n].join();
   if (store.k !== k) {
     store.k = k;
@@ -71,7 +72,7 @@ function rasterTo(store, key, P, w, h, T, step) {
     store.c.height = H;
     const x = store.c.getContext('2d');
     const d = x.createImageData(W, H);
-    rasterRows(P, eqSampler(state.img.eq), W, 0, H, T.s / step, T.cx / step, T.cy / step, d.data);
+    rasterRows(P, state.img.view, W, 0, H, T.s / step, T.cx / step, T.cy / step, d.data);
     x.putImageData(d, 0, 0);
     store.step = step;
   }
@@ -203,6 +204,25 @@ function overlay() {
     for (const p of v) {
       const s = toScr(p);
       if (s && !state.draft.free) box(s, 3.2, false);
+    }
+  }
+  const Pl = placeShape();
+  if (Pl) {
+    path(Pl.ring, true, 1.6, [7, 4]);
+    for (const c of Pl.corners) {
+      const s = toScr(c.v);
+      if (s) box(s, 5, false);
+    }
+    const t = Pl.stem && toScr(Pl.stem[1]);
+    if (t) {
+      path(Pl.stem, false, 1.4);
+      globeCtx.beginPath();
+      globeCtx.arc(t[0], t[1], 5.5, 0, 7);
+      globeCtx.fillStyle = '#fff';
+      globeCtx.fill();
+      globeCtx.strokeStyle = M;
+      globeCtx.lineWidth = 1.4;
+      globeCtx.stroke();
     }
   }
   const Me = measureEnds();

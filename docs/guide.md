@@ -200,7 +200,16 @@ Shapes cut by the edge of the map come out in pieces. Keep the JSON file as the 
 
 ## The Image tab
 
-A background image to trace over: a map in any projection the tool offers, cropped exactly to the map's edges. Set its projection and orientation to match how it was made, and it wraps onto the globe. Show on globe and Opacity control how it appears, on the globe and in exports. "Background image" in the Map tab can leave it out of the flat map and exports only.
+A background image to trace over. Under "Covers", it can be:
+
+- **Whole map:** a map in any projection the tool offers, cropped exactly to the map's edges. Set its projection and orientation to match how it was made, and it wraps onto the globe.
+- **Part of a map:** a regional map, such as one continent, laid on the globe where it belongs. Choosing it starts placing the image: drag it to move it, and drag a corner to scale it. Dragging outside it still turns the globe. Press Esc or Done when it is in place; Place on globe starts again. Its projection can be:
+  - **Stereographic** (the default), **Lambert equal-area** or **Azimuthal equidistant**, for a local map drawn flat. The map is centered on its own middle, so it looks the same anywhere on the globe, even over a pole. Stereographic keeps shapes, the others keep areas or distances from the center; on small maps they hardly differ. Drag the round handle to turn it (with Shift, in 15° steps). The fields give its center, rotation and width in degrees.
+  - **Equirectangular**, for a map with straight, evenly spaced lines of longitude and latitude. Dragging a corner keeps the opposite one in place. The fields give its West, East, North and South edges. With "Keep proportions" on, the picture keeps its shape and South follows from the other edges; turn it off to stretch it. West can be greater than East, for a part that crosses the 180° meridian.
+
+To build a world from regional maps, trace them one at a time: load one, set its edges, trace it, then use Replace image for the next. Your shapes stay where they are.
+
+Show on globe and Opacity control how it appears, on the globe and in exports. "Background image" in the Map tab can leave it out of the flat map and exports only.
 
 "Store inside the JSON" keeps the picture in the saved file. Otherwise the file only remembers its name and settings, and the image must be loaded again after opening.
 
@@ -236,21 +245,21 @@ Drop a map file to open it, an SVG or GeoJSON file to import it, or an image to 
 
 ## Keyboard shortcuts
 
-| Keys                     | Action                                                             |
-| ------------------------ | ------------------------------------------------------------------ |
-| V I X                    | Select, insert point, delete                                       |
-| L P F O                  | Polyline, polygon, freehand, point of interest                     |
-| M                        | Measure                                                            |
-| Enter, Esc               | Finish or cancel the shape being drawn; Esc also clears a measure  |
-| Backspace, Delete        | Remove the last drawn point, or delete the selection               |
-| Shift-click              | Add to the selection. While drawing, follow a border to that point |
-| Shift-drag               | Box select: shapes first, then points of the selected shapes       |
-| Ctrl or Cmd held         | Turn off snapping for that click                                   |
-| Right-drag, Space-drag   | Rotate the globe with any tool                                     |
-| Arrow keys               | Rotate the globe, when it has the focus                            |
-| Shift while rotating     | Turn a shape in steps of 15°                                       |
-| Ctrl/Cmd + C, X, V       | Copy, cut, paste                                                   |
-| Ctrl/Cmd + Z, Y          | Undo, redo (also Ctrl+Shift+Z)                                     |
-| Ctrl/Cmd + D, A          | Duplicate, select all                                              |
-| Ctrl/Cmd + S, Shift+S, O | Save, save as, open                                                |
-| ?                        | This guide                                                         |
+| Keys                     | Action                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| V I X                    | Select, insert point, delete                                                                |
+| L P F O                  | Polyline, polygon, freehand, point of interest                                              |
+| M                        | Measure                                                                                     |
+| Enter, Esc               | Finish or cancel the shape being drawn; Esc also ends placing an image and clears a measure |
+| Backspace, Delete        | Remove the last drawn point, or delete the selection                                        |
+| Shift-click              | Add to the selection. While drawing, follow a border to that point                          |
+| Shift-drag               | Box select: shapes first, then points of the selected shapes                                |
+| Ctrl or Cmd held         | Turn off snapping for that click                                                            |
+| Right-drag, Space-drag   | Rotate the globe with any tool                                                              |
+| Arrow keys               | Rotate the globe, when it has the focus                                                     |
+| Shift while rotating     | Turn a shape in steps of 15°                                                                |
+| Ctrl/Cmd + C, X, V       | Copy, cut, paste                                                                            |
+| Ctrl/Cmd + Z, Y          | Undo, redo (also Ctrl+Shift+Z)                                                              |
+| Ctrl/Cmd + D, A          | Duplicate, select all                                                                       |
+| Ctrl/Cmd + S, Shift+S, O | Save, save as, open                                                                         |
+| ?                        | This guide                                                                                  |

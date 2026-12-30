@@ -78,7 +78,7 @@ const CYL = {
     ];
   },
 };
-const AZI = {
+export const AZI = {
   // radius from angle, angle from radius
   ortho: [Math.sin, (r) => Math.asin(Math.min(1, r))],
   stereo: [(c) => 2 * Math.tan(c / 2), (r) => 2 * Math.atan(r / 2)],
