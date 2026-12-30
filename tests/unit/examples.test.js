@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { arcsCross } from '../../src/core/arcs.js';
 
-for (const file of ['demo.json', 'earth.json', 'agareth.json'])
+for (const file of ['earth.json', 'agareth.json'])
   test(`${file}: polygons are simple rings`, () => {
     const d = JSON.parse(readFileSync(new URL(`../../examples/${file}`, import.meta.url)));
     for (const l of d.layers)

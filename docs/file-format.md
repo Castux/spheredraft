@@ -1,25 +1,25 @@
 # File format
 
-A map is a JSON file with `"format": "spheredraft"` and `"version": 1`. See `examples/demo.json`.
+A map is a JSON file with `"format": "spheredraft"` and `"version": 1`. See `examples/agareth.json`.
 
 ```json
 {
   "format": "spheredraft",
   "version": 1,
-  "name": "Demo world",
+  "name": "Agareth",
   "background": "#cfe3ea",
-  "sphereRadius": 6371,
+  "sphereRadius": 1014,
   "image": null,
   "points": { "p1": [0.8214, -0.3744, 0.4304] },
   "layers": [
     {
       "id": "L1",
-      "name": "Land",
+      "name": "Cities",
       "visible": true,
       "locked": false,
       "opacity": 1,
       "style": {},
-      "objects": [{ "id": "o1", "type": "poi", "name": "Port Hale", "pts": ["p1"] }]
+      "objects": [{ "id": "o1", "type": "poi", "name": "Bandargah", "pts": ["p1"] }]
     }
   ],
   "output": {},

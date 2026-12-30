@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Removed the small demo map, `examples/demo.json`. The Earth and Agareth examples show more.
+
 ## 0.7.0 (2026-12-30)
 
 - Labels near the edge of the flat map move inside it, to the other side of their marker, above, below or inwards, instead of being cut. A new option in the Map tab, "Keep labels inside the map", on by default, can instead let names and markers cross the edge whole.

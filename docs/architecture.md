@@ -10,7 +10,7 @@ src/core/         geometry. No DOM, no imports from src/app (enforced by lint)
 src/app/          state, drawing, input, panels, files
 tests/unit/       Node tests for src/core
 tests/e2e/        Playwright tests against the built file
-examples/         sample maps: the Earth from Natural Earth data, and two invented worlds
+examples/         sample maps: the Earth from Natural Earth data, and an invented world
 docs/guide.md     the user guide, also built into the page and shown by Help
 ```
 
