@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 2026-12-30, version 0.3.1.
+State of the project on 2026-12-30, version 0.4.0.
 
 ## Where it stands
 
@@ -46,7 +46,7 @@ Everything in the README works. The tool began as a single generated HTML file. 
 1. Try saving over a local file in Chrome or Edge, then the untested browsers and touch.
 2. Import a few real files from the vector editors you use, and add any that fail as fixtures.
 3. Pick a final name. "SphereDraft" was a placeholder. The name is also in the JSON `format` field and the IndexedDB name, so renaming those would need a migration.
-4. Ideas not started: GeoJSON export, simplifying imported shapes, editing on the flat map, curved labels, printing across pages, merging polygons that overlap without sharing a border.
+4. Ideas not started: GeoJSON export, simplifying imported shapes, editing on the flat map, curved labels, printing across pages.
 
 ## Publishing
 

@@ -1,6 +1,15 @@
 /* Operations on the selection: delete, merge and split, unlink, duplicate, reorder. */
 import { RAD, matVec, rotAxis } from '../core/vector.js';
-import { coversLarger, joinLines, mergeRings, orientIds, splitLine, splitRing } from '../core/topology.js';
+import {
+  coversLarger,
+  joinLines,
+  mergeRings,
+  orientIds,
+  ringsCross,
+  splitLine,
+  splitRing,
+  unionRings,
+} from '../core/topology.js';
 import { sel, state, vsel } from './state.js';
 import { toast, uid } from './dom.js';
 import { addPoint, editable, getPoint, isPath, isPoly, layerOf, objOf } from './document.js';
@@ -161,9 +170,23 @@ export function mergeSelection() {
   if (!canMerge()) return toast('Select two polylines or two polygons on the same unlocked layer.');
   const [a, b] = selected();
   if (isPoly(a)) {
-    const r = mergeRings(oriented(a), oriented(b));
-    if (r.error) return toast('The polygons must share one continuous border, at least one edge long.');
-    setRing(a, r.ring);
+    const A = oriented(a);
+    const B = oriented(b);
+    // neighbors that share a border join along it exactly; anything else is a union
+    let r = mergeRings(A, B);
+    if (r.error || ringsCross(A, B, getPoint)) r = unionRings(A, B, getPoint);
+    if (r.error)
+      return toast(
+        {
+          apart: 'The polygons neither overlap nor share a border.',
+          hole: 'Together they would enclose a hole, and polygons cannot have holes.',
+          tangle: 'An outline crosses itself. Fix that first.',
+        }[r.error],
+      );
+    setRing(
+      a,
+      r.ring.map((p) => (typeof p === 'string' ? p : addPoint(p))),
+    );
   } else a.pts = joinLines(a.pts, b.pts, getPoint);
   a.name = a.name || b.name;
   const l = layerOf(b.id);

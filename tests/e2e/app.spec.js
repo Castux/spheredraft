@@ -206,6 +206,33 @@ test('a polygon splits along a polyline drawn across it', async ({ page }) => {
   ]);
 });
 
+test('overlapping polygons drawn separately merge into their union', async ({ page }) => {
+  await addSquare(page); // lon -15..15, lat 10..30
+  await page.evaluate(() => {
+    const pts = [
+      [0, 20],
+      [30, 20],
+      [30, 40],
+      [0, 40],
+    ].map((p) => sd.addPoint(sd.fromLL(...p)));
+    sd.state.doc.layers[0].objects.push({ id: 'other', type: 'polygon', name: '', pts });
+    sd.commit();
+  });
+  await select(page, ['square', 'other']);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  expect(await shapes(page)).toEqual([['polygon', 8]]);
+  const inside = await page.evaluate(() => {
+    const r = sd.ringOf(sd.state.doc.layers[0].objects[0]);
+    return [
+      [-10, 15],
+      [25, 35],
+      [5, 25],
+      [25, 12],
+    ].map((p) => sd.ringContains(r, sd.fromLL(...p)));
+  });
+  expect(inside).toEqual([true, true, true, false]);
+});
+
 test('polylines merge, and split at a point', async ({ page }) => {
   const p = await twoSquares(page);
   await page.evaluate(

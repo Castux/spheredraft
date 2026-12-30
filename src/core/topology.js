@@ -1,6 +1,6 @@
 /* Merging and splitting shapes. Shapes are lists of point ids; pos(id) gives the point's unit vector.
    Rings passed in and returned are oriented: inside on the left, as orientIds() makes them. */
-import { angle, lerpN } from './vector.js';
+import { angle, cross, dot, lerpN, matVec, norm, rotAxis } from './vector.js';
 import { arcsCross, ringContains, signedArea } from './arcs.js';
 
 /* A polygon's ids turned so its inside is on the left. Same rule as orientRing() */
@@ -53,6 +53,111 @@ export function mergeRings(A, B) {
   for (let i = 0; i <= n - k + 1; i++) ring.push(A[(s + k - 1 + i) % n]); // end of the border, round A, to its start
   for (let i = 1; i <= m - k; i++) ring.push(B[(j + k - 1 + i) % m]); // then round B, back to the end
   return { ring };
+}
+
+/* Do two oriented rings properly cross anywhere, other than at points they share? */
+export function ringsCross(A, B, pos) {
+  for (let i = 0; i < A.length; i++) {
+    const a = [A[i], A[(i + 1) % A.length]];
+    for (let j = 0; j < B.length; j++) {
+      const b = [B[j], B[(j + 1) % B.length]];
+      if (a.some((p) => b.includes(p))) continue;
+      if (arcsCross(pos(a[0]), pos(a[1]), pos(b[0]), pos(b[1]))) return true;
+    }
+  }
+  return false;
+}
+
+/* The union of two polygons, whether or not they share points. Returns {ring} or {error}:
+   'apart' when they do not overlap, 'hole' when the union would have a hole, 'tangle' when
+   the outlines are too irregular (one crosses itself).
+   Items of the ring are point ids, or unit vectors for new points where the outlines cross.
+
+   Points the two shapes share, or that lie exactly on the other's outline, have no clear
+   inside or outside. So B is turned by an invisible amount for the computation only, and
+   crossings that land within SNAP of an existing point become that point again. */
+const NUDGE = rotAxis([0.31, -0.72, 0.62], 2e-9);
+const SNAP = 1e-7;
+export function unionRings(A, B, pos) {
+  const VA = A.map(pos);
+  const VB = B.map((id) => matVec(NUDGE, pos(id)));
+  const insA = A.map(() => []);
+  const insB = B.map(() => []);
+  const nodes = [];
+  for (let i = 0; i < A.length; i++) {
+    const a = VA[i];
+    const a2 = VA[(i + 1) % A.length];
+    for (let j = 0; j < B.length; j++) {
+      const b = VB[j];
+      const b2 = VB[(j + 1) % B.length];
+      if (!arcsCross(a, a2, b, b2)) continue;
+      let v = norm(cross(cross(a, a2), cross(b, b2)));
+      if (dot(v, a) + dot(v, a2) < 0) v = v.map((c) => -c);
+      // B's inside is on the left of its edges: A enters B where it ends up on that side
+      const node = { x: true, v, enters: dot(a2, cross(b, b2)) > 0, ta: angle(a, v), tb: angle(b, v) };
+      insA[i].push(node);
+      insB[j].push(node);
+      nodes.push(node);
+    }
+  }
+  if (!nodes.length) {
+    if (ringContains(VA, VB[0])) return { ring: A.slice() };
+    if (ringContains(VB, VA[0])) return { ring: B.slice() };
+    return { error: 'apart' };
+  }
+  // each outline as a sequence of its points and its crossings, in order
+  const seq = (ids, V, ins, t, at) => {
+    const s = [];
+    ids.forEach((id, i) => {
+      s.push({ id, v: V[i] });
+      for (const n of ins[i].sort((p, q) => p[t] - q[t])) {
+        n[at] = s.length;
+        s.push(n);
+      }
+    });
+    return s;
+  };
+  const SA = seq(A, VA, insA, 'ta', 'ia');
+  const SB = seq(B, VB, insB, 'tb', 'ib');
+  // The union's outline leaves each crossing along whichever outline is heading out of the other
+  const loops = [];
+  for (const start of nodes) {
+    if (start.seen) continue;
+    const loop = [];
+    let n = start;
+    do {
+      n.seen = true;
+      loop.push(n);
+      const onA = !n.enters;
+      const S = onA ? SA : SB;
+      for (let k = onA ? n.ia : n.ib; ;) {
+        const it = S[(k = (k + 1) % S.length)];
+        if (it.x) {
+          n = it;
+          break;
+        }
+        loop.push(it);
+      }
+    } while (n !== start && !n.seen);
+    if (n !== start) return { error: 'tangle' }; // crossings that do not pair up: outlines cross themselves
+    loops.push(loop);
+  }
+  // crossings near an existing point are that point; loops that shrink to nothing were never there
+  const orig = [...A.map((id, i) => ({ id, v: VA[i] })), ...B.map((id) => ({ id, v: pos(id) }))];
+  const named = loops.map((loop) => {
+    const out = loop.map((it) => {
+      if (!it.x) return it.id;
+      const near = orig.find((o) => angle(o.v, it.v) < SNAP);
+      return near ? near.id : it.v;
+    });
+    return out.filter((p, i) => p !== out[(i + 1) % out.length]);
+  });
+  const real = named.filter((r) => {
+    const vs = r.map((p) => (typeof p === 'string' ? pos(p) : p));
+    return vs.length > 2 && vs.some((v) => angle(v, vs[0]) > SNAP * 10);
+  });
+  if (real.length !== 1) return { error: real.length ? 'hole' : 'apart' };
+  return { ring: real[0] };
 }
 
 /* Cuts a polygon in two along a path whose ends are points of the ring and whose other points

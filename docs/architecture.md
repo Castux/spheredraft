@@ -62,7 +62,11 @@ Imports keep this rule: each style found in an SVG becomes a layer. Importing in
 
 ## Merge and split
 
-`core/topology.js` works on lists of point ids, and has unit tests. Polygons merge when they share one continuous border, which is removed. A polygon splits along a path whose ends are points of its border: two selected points, or a polyline drawn across it, which then becomes the shared border of the two pieces. Both work only within one layer. `app/editing.js` turns the selection into those calls.
+`core/topology.js` works on lists of point ids, and has unit tests. Merging two polygons gives their union, as drawn: they need not share any points. Crossings of the two outlines become new points. Neighbors that share one continuous border, and do not otherwise overlap, are joined along it exactly instead. A union that would enclose a hole, or two polygons that do not overlap, are refused.
+
+The union nudges one outline by 2e-9 radians while computing, because points the two shapes share, or that sit exactly on the other's outline, have no clear inside or outside. Crossings within 1e-7 radians of an existing point become that point. A randomized test checks unions point by point.
+
+A polygon splits along a path whose ends are points of its border: two selected points, or a polyline drawn across it, which then becomes the shared border of the two pieces. Merge and split work only within one layer. `app/editing.js` turns the selection into those calls.
 
 Rings are oriented with the inside on the left before merging or splitting, so polygons that cover the larger side of the sphere work too. A result's `invert` is set from its area.
 

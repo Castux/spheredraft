@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (2026-12-30)
+
+- Merging two polygons gives their union. They no longer need to share points: overlapping shapes drawn separately merge, with new points where their outlines cross. Neighbors with a shared border still join along it exactly. A merge that would leave a hole, or of polygons that do not overlap, is refused with a message.
+- Fixed: in the Earth example, Antarctica had a circle of stray points around the South Pole, left over from the date-line cut in the source data. It filled the world maps entirely with land. Also moved one point on the Sudan / South Sudan border by 0.01°, where Natural Earth's outline almost touches itself and crosses on the sphere.
+- A unit test checks that no polygon in the examples passes through a point twice or crosses itself.
+
 ## 0.3.1 (2026-12-30)
 
 - New example, `examples/earth.json`: countries and capitals over 5 million, from Natural Earth. Pieces of Russia and Fiji cut by the date line are merged.

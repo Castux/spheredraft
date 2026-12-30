@@ -341,7 +341,9 @@ function layersTab(B) {
         btn('To back', () => reorder(false)),
         btn('Duplicate', duplicate),
         canMerge()
-          ? btn('Merge', mergeSelection, { title: 'Join two polylines, or two polygons that share a border' })
+          ? btn('Merge', mergeSelection, {
+              title: 'Join two polylines, or two polygons that overlap or share a border',
+            })
           : null,
         canSplit() ? btn('Split', splitSelection, { title: splitHint }) : null,
         O.some((o) => o.pts.some((p) => usersOf(p).length > 1)) ? btn('Unlink points', unlink) : null,
