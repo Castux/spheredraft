@@ -10,7 +10,7 @@ src/core/         geometry. No DOM, no imports from src/app (enforced by lint)
 src/app/          state, drawing, input, panels, files
 tests/unit/       Node tests for src/core
 tests/e2e/        Playwright tests against the built file
-examples/         a sample map
+examples/         sample maps: an invented world, and the Earth from Natural Earth data
 ```
 
 Each module starts with a comment saying what it is for.

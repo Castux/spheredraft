@@ -1,6 +1,6 @@
 {
   "name": "spheredraft",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "license": "MIT",
   "description": "Draw maps directly on a sphere, then project them",

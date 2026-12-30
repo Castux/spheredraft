@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 2026-12-30, version 0.3.0.
+State of the project on 2026-12-30, version 0.3.1.
 
 ## Where it stands
 

@@ -1,7 +1,7 @@
 /* Import of GeoJSON and SVG. Both become flat shapes first, then placeShapes() puts
  * them on the sphere. */
-import { PI, RAD, angle, clamp, dot, lerpN, matTVec, norm, orient } from '../core/vector.js';
-import { orientRing, ringContains } from '../core/arcs.js';
+import { PI, RAD, angle, clamp, cross, dot, lerpN, matTVec, norm, orient } from '../core/vector.js';
+import { orientRing, ringContains, signedArea } from '../core/arcs.js';
 import { makeProj } from '../core/projections.js';
 import { area2, in2, inner2 } from '../core/rings2d.js';
 import { sel, state, vsel } from './state.js';
@@ -68,6 +68,7 @@ function geoShapes(j) {
   return { shapes, page: [-180, -90, 360, 180], art: null, groups: [], geo: true };
 }
 /* o: {mode:'map'|'art', cfg, box:'page'|'art', deg, target:'new'|'groups'|'active', join} */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export function placeShapes(S, o, name) {
   const box = o.mode === 'art' || o.box === 'art' ? S.art || S.page : S.page;
   const [bx, by, bw, bh] = box;
@@ -115,6 +116,28 @@ export function placeShapes(S, o, name) {
     const k = v.map((c) => Math.round(c * 1e5)).join();
     if (!cache.has(k)) cache.set(k, addPoint(v));
     return cache.get(k);
+  };
+  /* Whether an imported polygon covers the larger side of the sphere. Its flat inside lies to the
+     left or the right of its outline; the projection keeps or mirrors that, which a small step
+     shows. Testing a point just inside the outline is not enough: on the sphere a long edge bows
+     away from the straight flat one, and the point can end up outside. */
+  const coversLarger = (flat, g) => {
+    const xs = flat.map((q) => q[0]);
+    const ys = flat.map((q) => q[1]);
+    const d = 1e-4 * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-9);
+    for (const [x, y] of [inner2(flat), [bx + bw / 2, by + bh / 2]]) {
+      const v = inv(x, y);
+      const a = inv(x + d, y);
+      const b = inv(x, y + d);
+      if (!v || !a || !b) continue;
+      const h = dot(v, cross(sub(a, v), sub(b, v)));
+      if (Math.abs(h) < 1e-24) continue;
+      const left = area2(flat) > 0 === h > 0;
+      const s = signedArea(g);
+      return left ? s < 0 : s > 0;
+    }
+    const v = inv(...inner2(flat));
+    return !!v && !ringContains(orientRing(g, false), v);
   };
   const toSphere = (pts, closed) => {
     const out = [];
@@ -253,12 +276,7 @@ export function placeShapes(S, o, name) {
         ob.style.fillOpacity = 1;
         ob.name = ob.name ? ob.name + ' (hole)' : 'Hole';
       }
-      if (r.poly) {
-        const [x, y] = inner2(r.q.pts);
-        const v = inv(x, y);
-        const g = ids.map(getPoint);
-        if (v && !ringContains(orientRing(g, false), v)) ob.invert = true;
-      }
+      if (r.poly && coversLarger(r.q.pts, ids.map(getPoint))) ob.invert = true;
       put(s.group, ob, r.hole);
     }
   }

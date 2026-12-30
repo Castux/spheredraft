@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 (2026-12-30)
+
+- New example, `examples/earth.json`: countries and capitals over 5 million, from Natural Earth. Pieces of Russia and Fiji cut by the date line are merged.
+- Fixed: imported polygons with long straight edges, such as Canada or Egypt from GeoJSON, could fill the rest of the world instead of themselves. Which side is inside now follows the flat drawing's outline direction, not a test point that the curved edge could leave outside.
+
 ## 0.3.0 (2026-12-30)
 
 Meant for data visualization, so simpler. Files from earlier versions may lose styles and labels.

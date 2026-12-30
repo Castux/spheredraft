@@ -25,7 +25,10 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. To try it with content, use Open and pick `examples/demo.json`.
+Open the address it prints. To try it with content, use Open and pick one of the examples:
+
+- `examples/earth.json`: the world's countries and the capitals of over 5 million people, from [Natural Earth](https://www.naturalearthdata.com/) (public domain, 1:110m)
+- `examples/demo.json`: a small invented world, with shared borders and a polygon around a pole
 
 ## Commands
 

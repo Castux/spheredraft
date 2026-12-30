@@ -13,6 +13,7 @@ import * as views from './app/views.js';
 import * as picking from './app/picking.js';
 import * as drawing from './app/drawing.js';
 import * as transform from './app/transform.js';
+import * as editing from './app/editing.js';
 import * as importVector from './app/import-vector.js';
 import * as exporting from './app/export.js';
 import * as files from './app/files.js';
@@ -78,6 +79,7 @@ if (import.meta.env.DEV || location.hash === '#debug') {
     ...picking,
     ...drawing,
     ...transform,
+    ...editing,
     ...importVector,
     ...exporting,
     ...files,
