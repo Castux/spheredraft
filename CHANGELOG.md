@@ -6,6 +6,7 @@
 - Selected shapes show their length, or their perimeter and area, in total when several are selected.
 - The sphere has a radius, `sphereRadius` in the file, in any unit. It defaults to 6371, which gives kilometers on the Earth.
 - Fixed: the panel did not update after switching "Fill the larger side".
+- New example, `examples/agareth.json`: an invented world traced from a hand-drawn map. One layer per subdivision, with shared borders; an inland sea drawn above the land; rivers; towns, cities and a capital; names of subdivisions and seas. Shown in double stereographic, on a sphere of 1000 km.
 
 ## 0.5.0 (2026-12-30)
 

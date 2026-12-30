@@ -615,6 +615,7 @@ test('the equator is drawn on its own in the SVG', async ({ page }) => {
 for (const [file, name] of [
   ['demo.json', 'Demo world'],
   ['earth.json', 'Earth'],
+  ['agareth.json', 'Agareth: subdivisions, rivers and cities'],
 ])
   test(`the example ${file} opens`, async ({ page }) => {
     await page.setInputFiles('#jsonfile', fileURLToPath(new URL(`../../examples/${file}`, import.meta.url)));
