@@ -154,7 +154,7 @@ export async function svgText(note) {
         ? `<path d="M${MARK[s.marker].map((q) => n(x + q[0] * r) + ' ' + n(y + q[1] * r)).join('L')}Z" ${st}/>`
         : `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" ${st}/>`;
     }
-    return `<text x="${n(x + (it.poi ? (s.markerSize / 2 + 5) * u : 0))}" y="${n(y)}" dy="0.35em" font-family="${E(FONTS[s.font])}" font-size="${n(s.fontSize * u)}"${s.bold ? ' font-weight="700"' : ''}${s.italic ? ' font-style="italic"' : ''}${s.spacing ? ` letter-spacing="${n(s.spacing * u)}"` : ''} text-anchor="${it.poi ? 'start' : 'middle'}" fill="${E(s.fontColor)}"${s.halo ? ` stroke="${E(s.haloColor)}" stroke-width="${n(3 * u)}" stroke-linejoin="round" paint-order="stroke"` : ''}${!it.poi && s.angle ? ` transform="rotate(${s.angle} ${n(x)} ${n(y)})"` : ''}>${E(it.text)}</text>`;
+    return `<text x="${n(x + (it.beside ? (s.markerSize / 2 + 5) * u : 0))}" y="${n(y)}" dy="0.35em" font-family="${E(FONTS[s.font])}" font-size="${n(s.fontSize * u)}"${s.bold ? ' font-weight="700"' : ''}${s.italic ? ' font-style="italic"' : ''}${s.spacing ? ` letter-spacing="${n(s.spacing * u)}"` : ''} text-anchor="${it.beside ? 'start' : 'middle'}" fill="${E(s.fontColor)}"${s.halo ? ` stroke="${E(s.haloColor)}" stroke-width="${n(3 * u)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${E(it.text)}</text>`;
   };
   const out = D(P.outline, true);
   let m = '';

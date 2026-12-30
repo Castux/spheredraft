@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 2026-12-30, version 0.2.0.
+State of the project on 2026-12-30, version 0.3.0.
 
 ## Where it stands
 
@@ -21,6 +21,8 @@ Everything in the README works. The tool began as a single generated HTML file. 
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Points are unit vectors `[x, y, z]`, stored once and referenced by id | No special cases at poles or the antimeridian, and shared borders come for free                                      |
 | Every edge is the shortest great-circle arc                           | Project requirement. Two exactly opposite points have no single shortest arc, so such edges are refused              |
+| Styles belong to layers, objects have none                            | Decided by the owner: this is for data visualization. Each category of data gets its own layer                       |
+| Points of interest and labels are one type                            | Decided by the owner. The layer decides whether the point, the name or both show                                     |
 | Polygons have one ring and no holes                                   | Decided by the owner: a layer on top, filled with the sea color, does the job. SVG holes are imported as such shapes |
 | A polygon's inside is its smaller side, unless `invert` is set        | A ring on a sphere has two possible insides                                                                          |
 | Polyhedral faces use the gnomonic projection                          | Great circles stay straight within a face, and hex grids match across folds                                          |
@@ -44,7 +46,7 @@ Everything in the README works. The tool began as a single generated HTML file. 
 1. Try saving over a local file in Chrome or Edge, then the untested browsers and touch.
 2. Import a few real files from the vector editors you use, and add any that fail as fixtures.
 3. Pick a final name. "SphereDraft" was a placeholder. The name is also in the JSON `format` field and the IndexedDB name, so renaming those would need a migration.
-4. Ideas not started: GeoJSON export, simplifying imported shapes, editing on the flat map, curved labels, printing across pages.
+4. Ideas not started: GeoJSON export, simplifying imported shapes, editing on the flat map, curved labels, printing across pages, merging polygons that overlap without sharing a border.
 
 ## Publishing
 

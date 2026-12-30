@@ -1,8 +1,8 @@
 /* Finds what is under the pointer, and snaps to points, edges and grid. */
-import { RAD, angle, dot, lerpN } from '../core/vector.js';
+import { angle, dot, lerpN } from '../core/vector.js';
 import { nearestOnArc, ringContains } from '../core/arcs.js';
 import { sel, snapOpt, state } from './state.js';
-import { addPoint, editable, effectiveStyle, getPoint, isPath, isPoly, objOf } from './document.js';
+import { addPoint, editable, getPoint, isPath, isPoly, objOf } from './document.js';
 import { gridGeo } from './caches.js';
 import { FONTS, ringOf } from './scene.js';
 import { globeCtx, toScr } from './views.js';
@@ -56,24 +56,23 @@ export function pickObject(v, x, y) {
   for (let i = L.length - 1; i >= 0; i--) {
     const l = L[i];
     if (!l.visible || l.locked) continue;
+    const s = l.style;
     for (let j = l.objects.length - 1; j >= 0; j--) {
       const o = l.objects[j];
-      const s = effectiveStyle(l, o);
       if (isPath(o)) {
         if (pickEdge(v, [o], Math.max(6, s.width / 2 + 3))) return o;
         if (isPoly(o) && s.fill && ringContains(ringOf(o), v)) return o;
       } else {
         const p = toScr(getPoint(o.pts[0]));
         if (!p) continue;
-        if (Math.hypot(p[0] - x, p[1] - y) < Math.max(8, s.markerSize / 2 + 4)) return o;
-        if (o.name && (o.type === 'label' || s.showName)) {
+        const r = s.showMarker ? s.markerSize / 2 + 4 : 4;
+        if (Math.hypot(p[0] - x, p[1] - y) < Math.max(8, r)) return o;
+        if (o.name && s.showName) {
           globeCtx.font = `${s.bold ? '700 ' : ''}${s.fontSize}px ${FONTS[s.font]}`;
           const w = globeCtx.measureText(o.name).width + s.spacing * o.name.length;
-          const a = o.type === 'label' ? s.angle * RAD : 0;
-          const dx = (x - p[0]) * Math.cos(a) + (y - p[1]) * Math.sin(a);
-          const dy = -(x - p[0]) * Math.sin(a) + (y - p[1]) * Math.cos(a);
-          const x0 = o.type === 'label' ? -w / 2 : 0;
-          if (dx > x0 - 3 && dx < x0 + w + 14 && Math.abs(dy) < s.fontSize * 0.7) return o;
+          const dx = x - p[0];
+          const x0 = s.showMarker ? 0 : -w / 2;
+          if (dx > x0 - 3 && dx < x0 + w + 14 && Math.abs(y - p[1]) < s.fontSize * 0.7) return o;
         }
       }
     }

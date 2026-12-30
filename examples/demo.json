@@ -106,6 +106,7 @@
     "fillColor": "#efd998",
     "fillOpacity": 1,
     "pattern": "solid",
+    "showMarker": true,
     "marker": "circle",
     "markerSize": 7,
     "markerColor": "#1d2b36",
@@ -117,8 +118,7 @@
     "italic": false,
     "spacing": 0,
     "halo": true,
-    "haloColor": "#ffffff",
-    "angle": 0
+    "haloColor": "#ffffff"
    },
    "objects": [
     {
@@ -131,31 +131,60 @@
      "id": "o2",
      "type": "polygon",
      "name": "Eastmarch",
-     "pts": ["p25dx1p0a", "p25dx1qva", "p25dx1r4x", "p25dx1smt", "p25dx1tze", "p25dx1unn", "p25dx130d", "p25dx145y", "p25dx15ed", "p25dx1woe", "p25dx1v2b"],
-     "style": {
-      "fillColor": "#b9cf9a"
-     }
+     "pts": ["p25dx1p0a", "p25dx1qva", "p25dx1r4x", "p25dx1smt", "p25dx1tze", "p25dx1unn", "p25dx130d", "p25dx145y", "p25dx15ed", "p25dx1woe", "p25dx1v2b"]
     },
     {
      "id": "o3",
      "type": "polygon",
      "name": "Antimeridia",
      "pts": ["p25dx1x7v", "p25dx1y2r", "p25dx1z5h", "p25dx110jp", "p25dx1119h", "p25dx112oo", "p25dx113nk", "p25dx114x2", "p25dx1152g", "p25dx116r9", "p25dx117jc", "p25dx118lh", "p25dx119np", "p25dx11alb", "p25dx11b11", "p25dx11cfx", "p25dx11dgn", "p25dx11ekk", "p25dx11fg0", "p25dx11glj", "p25dx11hc6", "p25dx11ih6", "p25dx11jvv", "p25dx11khj"]
-    },
+    }
+   ]
+  },
+  {
+   "id": "L25dtoice",
+   "name": "Ice",
+   "visible": true,
+   "locked": false,
+   "opacity": 1,
+   "style": {
+    "stroke": true,
+    "color": "#4a3b28",
+    "width": 1.5,
+    "opacity": 1,
+    "dash": "solid",
+    "cap": "round",
+    "join": "round",
+    "fill": true,
+    "fillColor": "#ffffff",
+    "fillOpacity": 1,
+    "pattern": "solid",
+    "showMarker": true,
+    "marker": "circle",
+    "markerSize": 7,
+    "markerColor": "#1d2b36",
+    "showName": true,
+    "font": "sans",
+    "fontSize": 13,
+    "fontColor": "#1d2b36",
+    "bold": false,
+    "italic": false,
+    "spacing": 0,
+    "halo": true,
+    "haloColor": "#ffffff"
+   },
+   "objects": [
     {
      "id": "o4",
      "type": "polygon",
      "name": "South cap",
-     "pts": ["p25dx11lfs", "p25dx11m9e", "p25dx11n82", "p25dx11oo1", "p25dx11psj", "p25dx11q53", "p25dx11rie", "p25dx11sou", "p25dx11t59", "p25dx11u4z", "p25dx11vjo", "p25dx11wte", "p25dx11xhi", "p25dx11y9h", "p25dx11znz", "p25dx1200g", "p25dx121qx", "p25dx122gf", "p25dx123wi", "p25dx124gt"],
-     "style": {
-      "fillColor": "#ffffff"
-     }
+     "pts": ["p25dx11lfs", "p25dx11m9e", "p25dx11n82", "p25dx11oo1", "p25dx11psj", "p25dx11q53", "p25dx11rie", "p25dx11sou", "p25dx11t59", "p25dx11u4z", "p25dx11vjo", "p25dx11wte", "p25dx11xhi", "p25dx11y9h", "p25dx11znz", "p25dx1200g", "p25dx121qx", "p25dx122gf", "p25dx123wi", "p25dx124gt"]
     }
    ]
   },
   {
    "id": "L25dto1q9",
-   "name": "Rivers and roads",
+   "name": "Rivers",
    "visible": true,
    "locked": false,
    "opacity": 1,
@@ -171,6 +200,7 @@
     "fillColor": "#efd998",
     "fillOpacity": 1,
     "pattern": "solid",
+    "showMarker": true,
     "marker": "circle",
     "markerSize": 7,
     "markerColor": "#1d2b36",
@@ -182,8 +212,7 @@
     "italic": false,
     "spacing": 0,
     "halo": true,
-    "haloColor": "#ffffff",
-    "angle": 0
+    "haloColor": "#ffffff"
    },
    "objects": [
     {
@@ -212,6 +241,7 @@
     "fillColor": "#efd998",
     "fillOpacity": 1,
     "pattern": "solid",
+    "showMarker": true,
     "marker": "circle",
     "markerSize": 7,
     "markerColor": "#1d2b36",
@@ -223,8 +253,7 @@
     "italic": false,
     "spacing": 0,
     "halo": true,
-    "haloColor": "#ffffff",
-    "angle": 0
+    "haloColor": "#ffffff"
    },
    "objects": [
     {
@@ -232,20 +261,47 @@
      "type": "poi",
      "name": "Port Hale",
      "pts": ["p25dx12a0i"]
-    },
+    }
+   ]
+  },
+  {
+   "id": "L25dtoseas",
+   "name": "Seas",
+   "visible": true,
+   "locked": false,
+   "opacity": 1,
+   "style": {
+    "stroke": true,
+    "color": "#4a3b28",
+    "width": 1.5,
+    "opacity": 1,
+    "dash": "solid",
+    "cap": "round",
+    "join": "round",
+    "fill": true,
+    "fillColor": "#efd998",
+    "fillOpacity": 1,
+    "pattern": "solid",
+    "showMarker": false,
+    "marker": "circle",
+    "markerSize": 7,
+    "markerColor": "#1d2b36",
+    "showName": true,
+    "font": "serif",
+    "fontSize": 18,
+    "fontColor": "#2f6f8f",
+    "bold": false,
+    "italic": true,
+    "spacing": 3,
+    "halo": false,
+    "haloColor": "#ffffff"
+   },
+   "objects": [
     {
      "id": "o7",
-     "type": "label",
+     "type": "poi",
      "name": "WESTERN SEA",
-     "pts": ["p25dx12bs3"],
-     "style": {
-      "italic": true,
-      "font": "serif",
-      "fontSize": 18,
-      "fontColor": "#2f6f8f",
-      "halo": false,
-      "spacing": 3
-     }
+     "pts": ["p25dx12bs3"]
     }
    ]
   }

@@ -77,7 +77,7 @@ export function parseDoc(text) {
     style: { ...STYLE, ...like(l.style, STYLE) },
     objects: (Array.isArray(l.objects) ? l.objects : []).flatMap((o) => {
       const pts = (Array.isArray(o.pts) ? o.pts : []).filter((p) => Object.hasOwn(N.points, p));
-      const min = { polygon: 3, line: 2, poi: 1, label: 1 }[o.type];
+      const min = { polygon: 3, line: 2, poi: 1 }[o.type];
       if (!min || pts.length < min) {
         dropped++;
         return [];
@@ -89,8 +89,6 @@ export function parseDoc(text) {
         pts: min === 1 ? pts.slice(0, 1) : pts,
       };
       if (o.invert) r.invert = true;
-      const s = like(o.style, STYLE);
-      if (Object.keys(s).length) r.style = s;
       return [r];
     }),
   }));

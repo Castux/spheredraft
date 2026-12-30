@@ -101,6 +101,171 @@ test('neighbors share a border, and edits move both', async ({ page }) => {
   expect((await sizes(page))[0]).toEqual([7, 7]);
 });
 
+/* Two squares side by side on the first layer, sharing their middle edge. Returns their point ids. */
+const twoSquares = (page) =>
+  page.evaluate(() => {
+    const [a, b, c, d, e, f] = [
+      [0, 0],
+      [10, 0],
+      [20, 0],
+      [20, 10],
+      [10, 10],
+      [0, 10],
+    ].map((p) => sd.addPoint(sd.fromLL(...p)));
+    sd.state.doc.layers[0].objects.push(
+      { id: 'west', type: 'polygon', name: 'West', pts: [a, b, e, f] },
+      { id: 'east', type: 'polygon', name: 'East', pts: [b, c, d, e] },
+    );
+    sd.commit();
+    return { a, b, c, d, e, f };
+  });
+const select = (page, objects, points = []) =>
+  page.evaluate(
+    ([o, p]) => {
+      sd.sel.clear();
+      sd.vsel.clear();
+      o.forEach((i) => sd.sel.add(i));
+      p.forEach((i) => sd.vsel.add(i));
+      sd.panel();
+    },
+    [objects, points],
+  );
+const shapes = (page) =>
+  page.evaluate(() => sd.state.doc.layers[0].objects.map((o) => [o.type, o.pts.length]));
+
+test('polygons merge across a shared border, and split again', async ({ page }) => {
+  const p = await twoSquares(page);
+  await select(page, ['west', 'east']);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  expect(await shapes(page)).toEqual([['polygon', 6]]);
+  const id = await page.evaluate(() => sd.state.doc.layers[0].objects[0].id);
+
+  // straight across, between two of its points
+  await select(page, [id], [p.b, p.e]);
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  expect(await shapes(page)).toEqual([
+    ['polygon', 4],
+    ['polygon', 4],
+  ]);
+  await page.keyboard.press('Control+z');
+  expect(await shapes(page)).toEqual([['polygon', 6]]);
+
+  // along a polyline drawn from border to border, which becomes the new border
+  await page.evaluate(
+    ([b, e]) => {
+      sd.state.doc.layers[0].objects.push({
+        id: 'cut',
+        type: 'line',
+        name: '',
+        pts: [b, sd.addPoint(sd.fromLL(12, 5)), e],
+      });
+      sd.commit();
+    },
+    [p.b, p.e],
+  );
+  await select(page, [id, 'cut']);
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  expect(await shapes(page)).toEqual([
+    ['polygon', 5],
+    ['polygon', 5],
+  ]);
+  const area = await page.evaluate(() =>
+    sd.state.doc.layers[0].objects.reduce((t, o) => t + sd.signedArea(sd.ringOf(o)), 0),
+  );
+  expect(area).toBeCloseTo(
+    await page.evaluate(
+      () =>
+        2 *
+        sd.signedArea(
+          [
+            [0, 0],
+            [10, 0],
+            [10, 10],
+            [0, 10],
+          ].map((q) => sd.fromLL(...q)),
+        ),
+    ),
+    6,
+  );
+});
+
+test('a polygon splits along a polyline drawn across it', async ({ page }) => {
+  await addSquare(page);
+  await page.keyboard.press('l');
+  await click(page, 0, 10); // snaps onto the bottom edge and becomes one of its points
+  await click(page, 3, 20);
+  await click(page, 0, 30);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('v');
+  await click(page, -10, 20);
+  await click(page, 1.5, 15, ['Shift']);
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  expect(await shapes(page)).toEqual([
+    ['polygon', 5],
+    ['polygon', 5],
+  ]);
+});
+
+test('polylines merge, and split at a point', async ({ page }) => {
+  const p = await twoSquares(page);
+  await page.evaluate(
+    ([a, b, c]) => {
+      sd.state.doc.layers[0].objects = [
+        { id: 'l1', type: 'line', name: 'Road', pts: [a, b] },
+        { id: 'l2', type: 'line', name: '', pts: [c, b] },
+      ];
+      sd.commit();
+    },
+    [p.a, p.b, p.c],
+  );
+  await select(page, ['l1', 'l2']);
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
+  expect(
+    await page.evaluate(() => sd.state.doc.layers[0].objects.map((o) => [o.name, o.pts.length])),
+  ).toEqual([['Road', 3]]);
+  await select(page, ['l1'], [p.b]);
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  expect(await shapes(page)).toEqual([
+    ['line', 2],
+    ['line', 2],
+  ]);
+});
+
+test('shapes on different layers do not merge', async ({ page }) => {
+  await twoSquares(page);
+  await page.evaluate(() => {
+    const [, east] = sd.state.doc.layers[0].objects;
+    sd.state.doc.layers[0].objects.pop();
+    sd.state.doc.layers[1].objects.push(east);
+    sd.commit();
+  });
+  await select(page, ['west', 'east']);
+  await expect(page.getByRole('button', { name: 'Merge', exact: true })).toHaveCount(0);
+});
+
+test('a layer can show points, names or both', async ({ page }) => {
+  const items = () =>
+    page.evaluate(() => {
+      sd.state.activeLayerId = sd.state.doc.layers[2].id;
+      return sd.layerItems(sd.outProj(), 0.01)[2].items.map((i) => [i.t, i.beside ?? null]);
+    });
+  await page.evaluate(() => {
+    sd.state.doc.layers[2].objects.push({
+      id: 'x',
+      type: 'poi',
+      name: 'Here',
+      pts: [sd.addPoint([1, 0, 0])],
+    });
+    sd.commit();
+  });
+  expect(await items()).toEqual([
+    ['mark', null],
+    ['text', true],
+  ]);
+  await page.evaluate(() => (sd.state.doc.layers[2].style.showMarker = false));
+  expect(await items()).toEqual([['text', false]]);
+});
+
 test('scale and rotate handles', async ({ page }) => {
   await addSquare(page);
   const screen = (k) =>
@@ -137,20 +302,29 @@ test('copy, paste and cut', async ({ page }) => {
   await expect.poll(async () => (await sizes(page))[0]).toEqual([4]);
 });
 
-test('SVG import: styles, transforms, holes, and no scripts', async ({ page }) => {
+test('SVG import: one layer per style, transforms, holes, and no scripts', async ({ page }) => {
   await page.setInputFiles('#vecfile', fixture('mixed.svg'));
   await page.click('#impgo');
   const layers = await page.evaluate(() => sd.state.doc.layers.slice(3));
   expect(layers.map((l) => [l.name, l.objects.length])).toEqual([
-    ['Continents', 5],
-    ['misc', 4],
+    ['Continents 1', 1],
+    ['Continents holes', 1],
+    ['Continents 2', 1],
+    ['Continents 3', 1],
+    ['Continents 4', 1],
+    ['misc 1', 1],
+    ['misc 2', 1],
+    ['misc 3', 1],
+    ['misc 4', 1],
   ]);
-  const [land, hole, left, right, pole] = layers[0].objects;
+  expect(layers.flatMap((l) => l.objects).some((o) => 'style' in o)).toBe(false);
+  const [land, hole, left, right, pole] = layers.slice(0, 5);
   expect(land.style.fillColor).toBe('#cc9966');
   expect(hole.style.fillColor).toBe('#cfe3ea');
-  expect(left.pts.filter((p) => right.pts.includes(p))).toHaveLength(2);
-  expect(await page.evaluate((o) => sd.ringContains(sd.ringOf(o), [0, 0, -1]), pole)).toBe(true);
-  expect(layers[1].objects[1]).toMatchObject({ type: 'label', name: 'Ring & Sea', style: { angle: 30 } });
+  expect(left.objects[0].pts.filter((p) => right.objects[0].pts.includes(p))).toHaveLength(2);
+  expect(await page.evaluate((o) => sd.ringContains(sd.ringOf(o), [0, 0, -1]), pole.objects[0])).toBe(true);
+  const text = layers.find((l) => l.objects[0].name === 'Ring & Sea');
+  expect([text.objects[0].type, text.style.showMarker]).toEqual(['poi', false]);
   expect(await page.evaluate(() => window.HACK)).toBeUndefined();
 });
 

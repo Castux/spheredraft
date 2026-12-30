@@ -54,6 +54,18 @@ To change the document: modify it, then call `commit()`. That removes unused poi
 
 `panel()` rebuilds the side panel from state. Call it when the selection or the shown fields change.
 
+## Styles
+
+Styles belong to layers. Objects have none of their own, so every object on a layer looks the same, and each category of data gets its own layer. A point of interest shows its marker, its name or both, as its layer's `showMarker` and `showName` say. With the marker hidden, the name is centered on the point.
+
+Imports keep this rule: each style found in an SVG becomes a layer. Importing into the active layer gives everything that layer's style.
+
+## Merge and split
+
+`core/topology.js` works on lists of point ids, and has unit tests. Polygons merge when they share one continuous border, which is removed. A polygon splits along a path whose ends are points of its border: two selected points, or a polyline drawn across it, which then becomes the shared border of the two pieces. Both work only within one layer. `app/editing.js` turns the selection into those calls.
+
+Rings are oriented with the inside on the left before merging or splitting, so polygons that cover the larger side of the sphere work too. A result's `invert` is set from its area.
+
 ## Import
 
 SVG and GeoJSON both become the same flat shapes (`app/import-svg.js`, `geoShapes()`), then `placeShapes()` puts them on the sphere. Straight segments are subdivided until they match the great circles closely enough.

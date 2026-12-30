@@ -1,4 +1,4 @@
-/* Tools that create shapes: lines, polygons, freehand, points of interest, labels. */
+/* Tools that create shapes: lines, polygons, freehand, points of interest. */
 import { angle } from '../core/vector.js';
 import { nearestOnArc } from '../core/arcs.js';
 import { sel, snapOpt, state, vsel } from './state.js';
@@ -32,8 +32,11 @@ export const TOOLS = {
     'F',
     'Hold and draw. End near the start to make a polygon. Rotate with the right button or while holding Space.',
   ],
-  poi: ['Point of interest', 'O', 'Click to place, then name it in the panel.'],
-  label: ['Label', 'T', 'Click to place text.'],
+  poi: [
+    'Point of interest',
+    'O',
+    'Click to place, then name it in the panel. The layer decides whether the point, the name or both show.',
+  ],
 };
 export function setTool(t) {
   if (state.draft) cancelDraft();
@@ -96,11 +99,11 @@ function borderBetween(a, b) {
 export function clickDraw(v, ev) {
   if (!state.draft && !canDraw()) return;
   const s = snapTo(v, ev);
-  if (state.tool === 'poi' || state.tool === 'label') {
+  if (state.tool === 'poi') {
     const o = {
       id: uid('o'),
-      type: state.tool,
-      name: state.tool === 'label' ? 'Label' : 'New place',
+      type: 'poi',
+      name: 'New place',
       pts: [placePoint(s)],
     };
     actLayer().objects.push(o);

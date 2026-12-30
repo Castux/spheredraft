@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-30)
+
+Meant for data visualization, so simpler. Files from earlier versions may lose styles and labels.
+
+- Styles belong to layers. Objects have no style of their own, and each category of data gets its own layer.
+- Labels and points of interest are one type. A layer shows the point, the name or both. With the point hidden, the name is centered on it.
+- Label rotation is gone.
+- SVG import makes one layer per style.
+- Merge two polylines, or two polygons that share a border, on the same layer.
+- Split a polyline at a selected point, or a polygon between two selected points or along a polyline drawn across it.
+
 ## 0.2.0 (2026-12-30)
 
 - Lat/long lines take separate steps for latitude and longitude, and the equator can be drawn thicker (on by default).

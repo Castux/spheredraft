@@ -1,10 +1,10 @@
 /* Turns the document into a display list for one projection, and paints it to a canvas. */
-import { PI, RAD, matVec } from '../core/vector.js';
+import { PI, matVec } from '../core/vector.js';
 import { orientRing } from '../core/arcs.js';
 import { fillPath, strokePath } from '../core/clip.js';
 import { state } from './state.js';
 import { el } from './dom.js';
-import { effectiveStyle, getPoint, isPath, isPoly } from './document.js';
+import { getPoint, isPath, isPoly } from './document.js';
 import { equatorGeo, gratGeo, gridGeo } from './caches.js';
 
 export const FONTS = {
@@ -73,8 +73,8 @@ export function layerItems(P, tol) {
   for (const l of state.doc.layers) {
     if (!l.visible) continue;
     const items = [];
+    const s = l.style;
     for (const o of l.objects) {
-      const s = effectiveStyle(l, o);
       if (isPath(o)) {
         const it = { t: 'path', id: o.id, name: o.name };
         if (isPoly(o) && s.fill) {
@@ -100,9 +100,9 @@ export function layerItems(P, tol) {
         const v = matVec(P.R, getPoint(o.pts[0]));
         if (!P.visible(v)) continue;
         const p = P.fwd(v);
-        if (o.type === 'poi') items.push({ t: 'mark', p, s });
-        if (o.name && (o.type === 'label' || s.showName))
-          items.push({ t: 'text', p, s, text: o.name, poi: o.type === 'poi' });
+        if (s.showMarker) items.push({ t: 'mark', p, s });
+        // beside the point when it shows, centered on it otherwise
+        if (o.name && s.showName) items.push({ t: 'text', p, s, text: o.name, beside: s.showMarker });
       }
     }
     groups.push({ name: l.name, opacity: l.opacity, items });
@@ -223,12 +223,11 @@ function paint(ctx, it, T, u, al) {
     } else {
       ctx.save();
       ctx.translate(x, y);
-      if (!it.poi && s.angle) ctx.rotate(s.angle * RAD);
       ctx.font = `${s.italic ? 'italic ' : ''}${s.bold ? '700 ' : '400 '}${s.fontSize * u}px ${FONTS[s.font]}`;
       if ('letterSpacing' in ctx) ctx.letterSpacing = s.spacing * u + 'px';
       ctx.textBaseline = 'middle';
-      ctx.textAlign = it.poi ? 'left' : 'center';
-      const dx = it.poi ? (s.markerSize / 2 + 5) * u : 0;
+      ctx.textAlign = it.beside ? 'left' : 'center';
+      const dx = it.beside ? (s.markerSize / 2 + 5) * u : 0;
       ctx.lineJoin = 'round';
       if (s.halo) {
         ctx.strokeStyle = s.haloColor;

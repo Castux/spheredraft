@@ -6,8 +6,9 @@ Draw maps directly on a sphere, then project them flat. Made with hex maps for g
 
 ![The globe editor on the left, the projected icosahedron net on the right](docs/screenshot.png)
 
-- **Drawing on the globe:** polylines, polygons, freehand, points of interest and labels, in layers. Neighboring shapes can share border points.
-- **Editing:** move, scale, rotate, insert and delete points, copy and paste, undo.
+- **Drawing on the globe:** polylines, polygons, freehand and points of interest, in layers. Neighboring shapes can share border points.
+- **One style per layer:** every object on a layer looks the same, so each category of data gets its own layer. A point layer can show the point, its name or both.
+- **Editing:** move, scale, rotate, insert and delete points, merge and split shapes, copy and paste, undo.
 - **14 projections:** five world maps, five polyhedral nets and four azimuthal, the last with an optional double hemisphere.
 - **Templates:** hexes or triangles built on the polyhedron's faces, lat/long squares, lat/long lines.
 - **Background images** in any of those projections.

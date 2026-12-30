@@ -38,15 +38,14 @@ Layers are listed bottom to top, and so are the objects in them.
 
 | Field    | Meaning                                                                                              |
 | -------- | ---------------------------------------------------------------------------------------------------- |
-| `type`   | `line`, `polygon`, `poi` or `label`                                                                  |
+| `type`   | `line`, `polygon` or `poi`                                                                           |
 | `pts`    | Point ids: at least 2 for a line, 3 for a polygon, exactly 1 otherwise. Polygons close by themselves |
-| `name`   | Name, or the text of a label                                                                         |
+| `name`   | Name, shown for points of interest when their layer's `showName` is on                               |
 | `invert` | `true` when a polygon covers the larger side of its ring                                             |
-| `style`  | Only the properties that differ from the layer's `style`                                             |
 
 Edges are the shortest great-circle arcs between consecutive points. Two neighbors must not be exactly opposite.
 
-Style properties and their defaults are in `STYLE` in `src/app/document.js`. Colors are always `#rrggbb`. Sizes are in 1/1200 of the flat map's width.
+Objects have no style of their own: every object on a layer is drawn with the layer's `style`. Style properties and their defaults are in `STYLE` in `src/app/document.js`. Colors are always `#rrggbb`. Sizes are in 1/1200 of the flat map's width.
 
 ## Output
 
@@ -62,4 +61,4 @@ Style properties and their defaults are in `STYLE` in `src/app/document.js`. Col
 
 ## Clipboard
 
-Copied objects use `"format": "spheredraft-clip"` with `points` and `objects`, each object carrying its full style.
+Copied objects use `"format": "spheredraft-clip"` with `points` and `objects`. Pasted objects take the style of the layer they land on.

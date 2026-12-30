@@ -1,5 +1,4 @@
 /* Reads an SVG into flat shapes, using a sandboxed frame. */
-import { DEG } from '../core/vector.js';
 import { PROJ } from '../core/projections.js';
 import { pathSubs } from '../core/svg-path.js';
 import { el } from './dom.js';
@@ -165,7 +164,6 @@ export async function svgShapes(text) {
                     : /serif|georgia|times|garamond/.test(ff)
                       ? 'serif'
                       : 'sans',
-                angle: Math.round(Math.atan2(M.b, M.a) * DEG),
                 halo: !!hs,
                 ...(hs ? { haloColor: hs } : {}),
               },

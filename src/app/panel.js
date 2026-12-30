@@ -3,23 +3,24 @@ import { clamp, fromLL, toLL } from '../core/vector.js';
 import { PROJ } from '../core/projections.js';
 import { sel, state, vsel } from './state.js';
 import { $, el, toast, uid } from './dom.js';
-import {
-  actLayer,
-  effectiveStyle,
-  getPoint,
-  imgSrc,
-  isPath,
-  isPoly,
-  layer,
-  layerOf,
-  objOf,
-} from './document.js';
+import { actLayer, getPoint, imgSrc, isPath, isPoly, layer, layerOf, objOf } from './document.js';
 import { commit, round9 } from './history.js';
 import { gridGeo, imageChanged, outProj } from './caches.js';
 import { dirtyAll } from './views.js';
 import { antipodal, badEdges } from './picking.js';
 import { draftBar, setTool } from './drawing.js';
-import { duplicate, moveTo, removeObjects, reorder, unlink, usersOf } from './editing.js';
+import {
+  canMerge,
+  canSplit,
+  duplicate,
+  mergeSelection,
+  moveTo,
+  removeObjects,
+  reorder,
+  splitSelection,
+  unlink,
+  usersOf,
+} from './editing.js';
 import { transformSel, xfIds } from './transform.js';
 import { exportPNG, exportSVG } from './export.js';
 
@@ -229,12 +230,12 @@ function layersTab(B) {
   const O = [...sel].map(objOf).filter(Boolean);
   if (O.length) {
     const one = O.length === 1 && O[0];
-    const n = { polygon: 'Polygon', line: 'Polyline', poi: 'Point of interest', label: 'Label' };
+    const n = { polygon: 'Polygon', line: 'Polyline', poi: 'Point of interest' };
     B.append(head(one ? n[one.type] : O.length + ' objects'));
     if (one) {
       B.append(
         row(
-          one.type === 'label' ? 'Text' : 'Name',
+          'Name',
           el('input', {
             id: 'f-name',
             type: 'text',
@@ -339,6 +340,10 @@ function layersTab(B) {
         btn('To front', () => reorder(true)),
         btn('To back', () => reorder(false)),
         btn('Duplicate', duplicate),
+        canMerge()
+          ? btn('Merge', mergeSelection, { title: 'Join two polylines, or two polygons that share a border' })
+          : null,
+        canSplit() ? btn('Split', splitSelection, { title: splitHint }) : null,
         O.some((o) => o.pts.some((p) => usersOf(p).length > 1)) ? btn('Unlink points', unlink) : null,
         one && one.type === 'line'
           ? btn('Continue line', () => {
@@ -372,70 +377,50 @@ function layersTab(B) {
       ),
     );
   }
-  styleSection(B, O, A);
+  styleSection(B, A);
 }
-function styleSection(B, O, A) {
-  const get = (k) => (O.length ? effectiveStyle(layerOf(O[0].id), O[0])[k] : A.style[k]);
-  const set = (k, v) => {
-    if (O.length) for (const o of O) (o.style = o.style || {})[k] = v;
-    else A.style[k] = v;
-  };
+const splitHint =
+  'Polyline: at its selected point. Polygon: between two selected points, or along a polyline on the same layer that runs from border to border';
+function styleSection(B, A) {
+  const s = A.style;
   const f = (label, k, kind, o) =>
     row(
       label,
       live(
-        () => get(k),
-        (v) => set(k, v),
+        () => s[k],
+        (v) => (s[k] = v),
         kind,
         o,
       ),
     );
-  const has = (t) => !O.length || O.some((o) => t.includes(o.type));
+  // only what the layer holds; everything while it is empty
+  const types = new Set(A.objects.map((o) => o.type));
+  const has = (t) => !types.size || types.has(t);
   const op = (...a) => ({ opts: a.map((x) => [x, x[0].toUpperCase() + x.slice(1)]) });
-  B.append(head(O.length ? 'Style of selection' : `Style of layer "${A.name}"`));
-  if (O.some((o) => o.style))
-    B.append(
-      el(
-        'div',
-        { class: 'btns' },
-        btn('Reset to layer style', () => {
-          for (const o of O) delete o.style;
-          commit();
-          panel();
-        }),
-      ),
-    );
   const re = { rebuild: true };
-  if (has(['line', 'polygon'])) {
+  B.append(head(`Style of layer "${A.name}"`));
+  if (has('line') || has('polygon')) {
     B.append(f('Line', 'stroke', 'check', re));
-    if (get('stroke'))
+    if (s.stroke)
       B.append(
         f('Line color', 'color', 'color'),
         f('Line width', 'width', 'num', { min: 0, max: 60, step: 0.25 }),
         f('Line opacity', 'opacity', 'range', { min: 0, max: 1, step: 0.05 }),
-        row(
-          'Dash',
-          live(
-            () => get('dash'),
-            (v) => set('dash', v),
-            'select',
-            {
-              opts: [
-                ['solid', 'Solid'],
-                ['dash', 'Dashed'],
-                ['dot', 'Dotted'],
-                ['dashdot', 'Dash-dot'],
-              ],
-            },
-          ),
-        ),
+        f('Dash', 'dash', 'select', {
+          opts: [
+            ['solid', 'Solid'],
+            ['dash', 'Dashed'],
+            ['dot', 'Dotted'],
+            ['dashdot', 'Dash-dot'],
+          ],
+        }),
         f('Line ends', 'cap', 'select', op('round', 'butt', 'square')),
         f('Corners', 'join', 'select', op('round', 'miter', 'bevel')),
       );
   }
-  if (has(['polygon'])) {
+  if (has('polygon')) {
     B.append(f('Fill', 'fill', 'check', re));
-    if (get('fill'))
+    if (s.fill)
       B.append(
         f('Fill color', 'fillColor', 'color'),
         f('Fill opacity', 'fillOpacity', 'range', { min: 0, max: 1, step: 0.05 }),
@@ -449,14 +434,16 @@ function styleSection(B, O, A) {
         }),
       );
   }
-  if (has(['poi']))
+  if (!has('poi')) return;
+  B.append(f('Show point', 'showMarker', 'check', re));
+  if (s.showMarker)
     B.append(
       f('Marker', 'marker', 'select', op('circle', 'square', 'diamond', 'triangle', 'star')),
       f('Marker size', 'markerSize', 'num', { min: 1, max: 80 }),
       f('Marker color', 'markerColor', 'color'),
-      f('Show name', 'showName', 'check'),
     );
-  if (has(['poi', 'label']))
+  B.append(f('Show name', 'showName', 'check', re));
+  if (s.showName)
     B.append(
       f('Font', 'font', 'select', {
         opts: [
@@ -470,10 +457,11 @@ function styleSection(B, O, A) {
       f('Bold', 'bold', 'check'),
       f('Italic', 'italic', 'check'),
       f('Letter spacing', 'spacing', 'num', { min: 0, max: 60, step: 0.5 }),
-      f('Halo', 'halo', 'check', re),
-      get('halo') ? f('Halo color', 'haloColor', 'color') : '',
     );
-  if (has(['label'])) B.append(f('Rotation', 'angle', 'num', { min: -180, max: 180 }));
+  if (s.showMarker || s.showName) {
+    B.append(f('Halo', 'halo', 'check', re));
+    if (s.halo) B.append(f('Halo color', 'haloColor', 'color'));
+  }
 }
 function projFields(B, o, after, imgMode) {
   const g = {};

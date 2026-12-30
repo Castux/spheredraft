@@ -20,7 +20,7 @@ function clipText() {
   for (const l of state.doc.layers)
     for (const o of l.objects)
       if (sel.has(o.id)) {
-        objects.push({ ...o, style: { ...l.style, ...o.style } });
+        objects.push(o);
         for (const p of o.pts) pts[p] = getPoint(p).map(round9);
       }
   return JSON.stringify({ format: 'spheredraft-clip', points: pts, objects });

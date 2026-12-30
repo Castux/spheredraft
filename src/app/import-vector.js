@@ -170,24 +170,25 @@ export function placeShapes(S, o, name) {
     }
     return out;
   };
-  const layers = {};
-  const mk = (k, n) => layers[k] || (layers[k] = layer(n || 'Imported'));
-  const dest = (g) =>
-    o.target === 'active'
-      ? actLayer()
-      : o.target === 'groups' && g != null
-        ? mk('g' + g, S.groups[g])
-        : mk('x', S.groups.length === 1 ? S.groups[0] : name);
+  /* Styles belong to layers, so each group gets one layer per style it uses.
+     Shapes imported into the active layer take its style instead. */
+  const layers = new Map();
   const added = [];
-  const put = (g, ob) => {
-    const s = {};
-    for (const k in ob.style) if (ob.style[k] !== undefined) s[k] = ob.style[k];
-    ob.style = s;
-    if (!Object.keys(s).length) delete ob.style;
+  const put = (g, ob, hole) => {
+    const style = {};
+    for (const k in ob.style) if (ob.style[k] !== undefined) style[k] = ob.style[k];
+    delete ob.style;
     ob.id = uid('o');
-    dest(g).objects.push(ob);
     added.push(ob.id);
     stat.objs++;
+    if (o.target === 'active') return actLayer().objects.push(ob);
+    const byGroup = o.target === 'groups' && g != null;
+    const key = (byGroup ? 'g' + g : 'x') + JSON.stringify(style, Object.keys(style).sort());
+    if (!layers.has(key)) {
+      const base = (byGroup ? S.groups[g] : S.groups.length === 1 ? S.groups[0] : name) || 'Imported';
+      layers.set(key, { base: hole ? base + ' holes' : base, l: layer('', style) });
+    }
+    layers.get(key).l.objects.push(ob);
   };
   for (const s of S.shapes) {
     if (!s.subs) {
@@ -197,10 +198,14 @@ export function placeShapes(S, o, name) {
         continue;
       }
       put(s.group, {
-        type: s.poi ? 'poi' : 'label',
+        type: 'poi',
         name: s.text || '',
         pts: [pid(v)],
-        style: { ...s.style, ...(s.fs ? { fontSize: clamp(+(s.fs * wk).toFixed(1), 4, 200) } : {}) },
+        style: {
+          ...s.style,
+          ...(s.poi ? {} : { showMarker: false }),
+          ...(s.fs ? { fontSize: clamp(+(s.fs * wk).toFixed(1), 4, 200) } : {}),
+        },
       });
       continue;
     }
@@ -254,14 +259,17 @@ export function placeShapes(S, o, name) {
         const g = ids.map(getPoint);
         if (v && !ringContains(orientRing(g, false), v)) ob.invert = true;
       }
-      put(s.group, ob);
+      put(s.group, ob, r.hole);
     }
   }
-  for (const k in layers)
-    if (layers[k].objects.length) {
-      state.doc.layers.push(layers[k]);
-      state.activeLayerId = layers[k].id;
-    }
+  const uses = {};
+  for (const { base } of layers.values()) uses[base] = (uses[base] || 0) + 1;
+  const nth = {};
+  for (const { base, l } of layers.values()) {
+    l.name = uses[base] > 1 ? `${base} ${(nth[base] = (nth[base] || 0) + 1)}` : base;
+    state.doc.layers.push(l);
+    state.activeLayerId = l.id;
+  }
   if (anyAnti()) {
     for (const l of state.doc.layers)
       l.objects = l.objects.filter(

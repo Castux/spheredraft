@@ -1,4 +1,5 @@
-/* The document model: defaults, lookups and point access. */
+/* The document model: defaults, lookups and point access.
+   Styles belong to layers: every object on a layer looks the same. */
 import { norm } from '../core/vector.js';
 import { state } from './state.js';
 import { uid } from './dom.js';
@@ -15,6 +16,7 @@ export const STYLE = {
   fillColor: '#efd998',
   fillOpacity: 1,
   pattern: 'solid',
+  showMarker: true,
   marker: 'circle',
   markerSize: 7,
   markerColor: '#1d2b36',
@@ -27,7 +29,6 @@ export const STYLE = {
   spacing: 0,
   halo: true,
   haloColor: '#ffffff',
-  angle: 0,
 };
 export const OUT = {
   id: 'ico',
@@ -77,11 +78,7 @@ export const newDoc = () => ({
   background: '#cfe3ea',
   image: null,
   points: {},
-  layers: [
-    layer('Land'),
-    layer('Rivers and roads', { color: '#3a7ca5', width: 2, fill: false }),
-    layer('Places'),
-  ],
+  layers: [layer('Land'), layer('Rivers', { color: '#3a7ca5', width: 2, fill: false }), layer('Places')],
   output: { ...OUT },
   view: { lon: 0, lat: 20 },
 });
@@ -94,7 +91,6 @@ export const actLayer = () =>
   state.doc.layers.find((l) => l.id === state.activeLayerId) ||
   ((state.activeLayerId = state.doc.layers[state.doc.layers.length - 1].id),
   state.doc.layers[state.doc.layers.length - 1]);
-export const effectiveStyle = (l, o) => (o.style ? { ...l.style, ...o.style } : l.style);
 export const getPoint = (id) => state.doc.points[id];
 export const addPoint = (v) => {
   const id = uid('p');

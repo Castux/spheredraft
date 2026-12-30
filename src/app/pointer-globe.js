@@ -239,7 +239,7 @@ export function initPointerGlobe() {
     state.hover = v;
     readout(v);
     if (!state.drag) {
-      state.cursor = v && ['line', 'polygon', 'poi', 'label'].includes(state.tool) ? snapTo(v, e) : null;
+      state.cursor = v && ['line', 'polygon', 'poi'].includes(state.tool) ? snapTo(v, e) : null;
       if (state.cursor && !state.cursor.kind) state.cursor = { v };
       if (state.tool === 'insert' && v) {
         const q = pickEdge(

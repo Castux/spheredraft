@@ -1,5 +1,6 @@
-/* Operations on the selection: delete, merge, unlink, duplicate, reorder. */
+/* Operations on the selection: delete, merge and split, unlink, duplicate, reorder. */
 import { RAD, matVec, rotAxis } from '../core/vector.js';
+import { coversLarger, joinLines, mergeRings, orientIds, splitLine, splitRing } from '../core/topology.js';
 import { sel, state, vsel } from './state.js';
 import { toast, uid } from './dom.js';
 import { addPoint, editable, getPoint, isPath, isPoly, layerOf, objOf } from './document.js';
@@ -132,4 +133,90 @@ export function moveTo(lid) {
   state.activeLayerId = lid;
   commit();
   panel();
+}
+
+/* Merge and split work on shapes of one layer, so the result looks like what it came from. */
+const selected = () => [...sel].map(objOf).filter(Boolean);
+const oneLayer = (O) => O.every((o) => layerOf(o.id) === layerOf(O[0].id)) && !layerOf(O[0].id).locked;
+const oriented = (o) => orientIds(o.pts, o.invert, getPoint);
+function setRing(o, ring) {
+  o.pts = ring;
+  if (coversLarger(ring, getPoint)) o.invert = true;
+  else delete o.invert;
+}
+/* Ends the edit, or abandons it when it made an edge between two exactly opposite points */
+function finishEdit() {
+  if (anyAnti()) {
+    restore(state.lastSnapshot);
+    return toast('That would join two exactly opposite points.');
+  }
+  commit();
+  panel();
+}
+export function canMerge() {
+  const O = selected();
+  return O.length === 2 && isPath(O[0]) && O[0].type === O[1].type && oneLayer(O);
+}
+export function mergeSelection() {
+  if (!canMerge()) return toast('Select two polylines or two polygons on the same unlocked layer.');
+  const [a, b] = selected();
+  if (isPoly(a)) {
+    const r = mergeRings(oriented(a), oriented(b));
+    if (r.error) return toast('The polygons must share one continuous border, at least one edge long.');
+    setRing(a, r.ring);
+  } else a.pts = joinLines(a.pts, b.pts, getPoint);
+  a.name = a.name || b.name;
+  const l = layerOf(b.id);
+  l.objects.splice(l.objects.indexOf(b), 1);
+  sel.delete(b.id);
+  vsel.clear();
+  finishEdit();
+}
+/* What Split would do with the selection: null, or {o, at} for a polyline, or {o, cut, knife} for a polygon */
+function splitPlan() {
+  const O = selected();
+  if (!O.length || O.length > 2 || !oneLayer(O)) return null;
+  if (O.length === 1) {
+    const [o] = O;
+    const v = [...vsel].filter((p) => o.pts.includes(p));
+    if (o.type === 'line' && v.length === 1) return { o, at: v[0] };
+    if (isPoly(o) && v.length === 2) return { o, cut: v };
+    return null;
+  }
+  const o = O.find(isPoly);
+  const knife = O.find((x) => x.type === 'line');
+  return o && knife ? { o, cut: knife.pts, knife } : null;
+}
+export const canSplit = () => !!splitPlan();
+export function splitSelection() {
+  const S = splitPlan();
+  if (!S) return toast('Select a polyline and one of its points, or a polygon and two of its points.');
+  const l = layerOf(S.o.id);
+  const copy = { id: uid('o'), type: S.o.type, name: S.o.name, pts: [] };
+  if (S.at) {
+    const halves = splitLine(S.o.pts, S.at);
+    if (!halves) return toast('Pick a point inside the polyline, not one of its ends.');
+    [S.o.pts, copy.pts] = halves;
+  } else {
+    const r = splitRing(oriented(S.o), S.cut, getPoint);
+    if (r.error)
+      return toast(
+        {
+          ends: 'The cut must start and end on two different points of the polygon border. Snap its ends to the border.',
+          edge: 'Those two points are neighbors. Pick two points that are not joined by an edge.',
+          outside: 'The cut must stay inside the polygon.',
+        }[r.error],
+      );
+    setRing(S.o, r.rings[0]);
+    setRing(copy, r.rings[1]);
+    if (S.knife) {
+      l.objects.splice(l.objects.indexOf(S.knife), 1);
+      sel.delete(S.knife.id);
+    }
+  }
+  l.objects.splice(l.objects.indexOf(S.o) + 1, 0, copy);
+  sel.clear();
+  vsel.clear();
+  sel.add(S.o.id).add(copy.id);
+  finishEdit();
 }
