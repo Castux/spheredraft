@@ -688,3 +688,33 @@ test('selected shapes show their length or perimeter and area', async ({ page })
   expect(await parse(-3)).toBe(6371);
   expect(await parse('big')).toBe(6371);
 });
+
+test('labels at the edge move inside, or cross it whole when allowed', async ({ page }) => {
+  const svgLabel = (inside) =>
+    page.evaluate(async (inside) => {
+      const d = sd.state.doc;
+      Object.assign(d.output, { id: 'equirect', lon: 0, lat: 0, spin: 0, labelsInside: inside });
+      if (!d.layers[2].objects.length)
+        d.layers[2].objects.push({
+          id: 'far',
+          type: 'poi',
+          name: 'Far eastern harbour',
+          pts: [sd.addPoint(sd.fromLL(178, 0))],
+        });
+      const svg = new DOMParser().parseFromString(await sd.svgText(), 'image/svg+xml');
+      const t = svg.querySelector('[data-layer] text');
+      const c = svg.querySelector('[data-layer] circle');
+      return {
+        x: +t.getAttribute('x'),
+        cx: +c.getAttribute('cx'),
+        clipped: !!t.closest('[clip-path]'),
+        width: +svg.documentElement.getAttribute('width'),
+      };
+    }, inside);
+  const kept = await svgLabel(true);
+  expect(kept.x).toBeLessThan(kept.cx); // moved to the left of its marker
+  expect(kept.clipped).toBe(true);
+  const free = await svgLabel(false);
+  expect(free.x).toBeGreaterThan(free.cx); // beside the marker, past the edge
+  expect(free.clipped).toBe(false);
+});

@@ -4,7 +4,7 @@ import { rasterRows } from '../core/raster.js';
 import { state } from './state.js';
 import { $, el, toast } from './dom.js';
 import { cfgOf } from './caches.js';
-import { FONTS, MARK, dashOf, gridItems, layerItems, paintMap } from './scene.js';
+import { FONTS, MARK, dashOf, gridItems, isLabel, labelAt, layerItems, paintMap } from './scene.js';
 
 export const slug = () =>
   state.doc.name
@@ -154,7 +154,8 @@ export async function svgText(note) {
         ? `<path d="M${MARK[s.marker].map((q) => n(x + q[0] * r) + ' ' + n(y + q[1] * r)).join('L')}Z" ${st}/>`
         : `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" ${st}/>`;
     }
-    return `<text x="${n(x + (it.beside ? (s.markerSize / 2 + 5) * u : 0))}" y="${n(y)}" dy="0.35em" font-family="${E(FONTS[s.font])}" font-size="${n(s.fontSize * u)}"${s.bold ? ' font-weight="700"' : ''}${s.italic ? ' font-style="italic"' : ''}${s.spacing ? ` letter-spacing="${n(s.spacing * u)}"` : ''} text-anchor="${it.beside ? 'start' : 'middle'}" fill="${E(s.fontColor)}"${s.halo ? ` stroke="${E(s.haloColor)}" stroke-width="${n(3 * u)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${E(it.text)}</text>`;
+    const at = labelAt(it, T, u, o.labelsInside ? P : null);
+    return `<text x="${n(at.x)}" y="${n(at.y)}" dy="0.35em" font-family="${E(FONTS[s.font])}" font-size="${n(s.fontSize * u)}"${s.bold ? ' font-weight="700"' : ''}${s.italic ? ' font-style="italic"' : ''}${s.spacing ? ` letter-spacing="${n(s.spacing * u)}"` : ''} text-anchor="${at.align === 'left' ? 'start' : 'middle'}" fill="${E(s.fontColor)}"${s.halo ? ` stroke="${E(s.haloColor)}" stroke-width="${n(3 * u)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${E(it.text)}</text>`;
   };
   const out = D(P.outline, true);
   let m = '';
@@ -166,14 +167,17 @@ export async function svgText(note) {
     .map((g) => `<g id="${g.id}">${item(g)}</g>`)
     .join('');
   if (o.gridUnder) m += grid;
+  // shapes are cut at the map's edge; labels and markers only when they are kept inside (see paintMap)
+  const clipped = (s) => (s ? `<g clip-path="url(#map)">${s}</g>` : '');
+  let layers = '';
   if (o.drawing)
     for (const g of layerItems(P, tol))
-      m += `<g data-layer="1" opacity="${g.opacity}"><title>${E(g.name)}</title>${g.items.map(item).join('')}</g>`;
-  if (!o.gridUnder) m += grid;
+      layers += `<g data-layer="1" opacity="${g.opacity}"><title>${E(g.name)}</title>${g.items.map((it) => (isLabel(it) && !o.labelsInside ? item(it) : clipped(item(it)))).join('')}</g>`;
+  const over = o.gridUnder ? '' : grid;
   let top = '';
   if (o.folds && P.folds.length)
     top += `<path id="folds" d="${D(P.folds)}" fill="none" stroke="#1d2b36" stroke-opacity=".55" stroke-width="${n(0.8 * u)}" stroke-dasharray="${n(6 * u)} ${n(4 * u)}"/>`;
   if (o.outline)
     top += `<path id="outline" d="${out}" fill="none" stroke="#1d2b36" stroke-width="${n(1.2 * u)}" stroke-linejoin="round"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" data-spheredraft="${E(JSON.stringify(cfgOf(o)))}"><title>${E(state.doc.name)}</title><defs><clipPath id="map"><path d="${out}"/></clipPath>${defs.join('')}</defs>${o.transparent ? '' : '<rect width="100%" height="100%" fill="#fff"/>'}<g clip-path="url(#map)">${m}</g>${top}<rect id="outline-box" x="${n(T.cx + P.bounds[0] * T.s)}" y="${n(T.cy - P.bounds[3] * T.s)}" width="${n((P.bounds[2] - P.bounds[0]) * T.s)}" height="${n((P.bounds[3] - P.bounds[1]) * T.s)}" fill="none"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" data-spheredraft="${E(JSON.stringify(cfgOf(o)))}"><title>${E(state.doc.name)}</title><defs><clipPath id="map"><path d="${out}"/></clipPath>${defs.join('')}</defs>${o.transparent ? '' : '<rect width="100%" height="100%" fill="#fff"/>'}${clipped(m)}${layers}${clipped(over)}${top}<rect id="outline-box" x="${n(T.cx + P.bounds[0] * T.s)}" y="${n(T.cy - P.bounds[3] * T.s)}" width="${n((P.bounds[2] - P.bounds[0]) * T.s)}" height="${n((P.bounds[3] - P.bounds[1]) * T.s)}" fill="none"/></svg>`;
 }

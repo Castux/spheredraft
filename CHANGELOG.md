@@ -1,12 +1,18 @@
 # Changelog
 
+## 0.7.0 (2026-12-30)
+
+- Labels near the edge of the flat map move inside it, to the other side of their marker, above, below or inwards, instead of being cut. A new option in the Map tab, "Keep labels inside the map", on by default, can instead let names and markers cross the edge whole.
+- On the globe, names and markers near the rim are no longer cut.
+- Shapes are still cut at the edge. Layers keep their order: only the cutting changes, per item, in the preview and in PNG and SVG exports.
+
 ## 0.6.0 (2026-12-30)
 
 - Measure tool (M): click two points for the distance between them along the great circle. Snapping works as when drawing. Measures are not part of the map.
 - Selected shapes show their length, or their perimeter and area, in total when several are selected.
 - The sphere has a radius, `sphereRadius` in the file, in any unit. It defaults to 6371, which gives kilometers on the Earth.
 - Fixed: the panel did not update after switching "Fill the larger side".
-- New example, `examples/agareth.json`: an invented world traced from a hand-drawn map. One layer per subdivision, with shared borders; an inland sea drawn above the land; rivers; towns, cities and a capital; names of subdivisions and seas. Shown in double stereographic, on a sphere of 1000 km.
+- New example, `examples/agareth.json`: an invented world traced from a hand-drawn map. One layer per subdivision, with shared borders; an inland sea drawn above the land; rivers; towns, cities and a capital; names of subdivisions and seas. Shown in double stereographic, on a sphere of 1014 km, from the map's scale key.
 
 ## 0.5.0 (2026-12-30)
 

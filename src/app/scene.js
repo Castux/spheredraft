@@ -2,6 +2,7 @@
 import { PI, matVec } from '../core/vector.js';
 import { orientRing } from '../core/arcs.js';
 import { fillPath, strokePath } from '../core/clip.js';
+import { in2 } from '../core/rings2d.js';
 import { state } from './state.js';
 import { el } from './dom.js';
 import { getPoint, isPath, isPoly } from './document.js';
@@ -109,6 +110,61 @@ export function layerItems(P, tol) {
   }
   return groups;
 }
+/* Labels */
+let measurer;
+export const fontOf = (s, u) =>
+  `${s.italic ? 'italic ' : ''}${s.bold ? '700 ' : '400 '}${s.fontSize * u}px ${FONTS[s.font]}`;
+function textWidth(text, s, u) {
+  measurer ||= document.createElement('canvas').getContext('2d');
+  measurer.font = fontOf(s, u);
+  if ('letterSpacing' in measurer) measurer.letterSpacing = s.spacing * u + 'px';
+  return measurer.measureText(text).width;
+}
+/* Where a label goes, in pixels: { x, y, align }. Beside its marker when the marker shows, centered on
+   the point otherwise. With P given, a label that would cross the map's edge moves to the nearest place
+   where it fits: the other side of the marker, above, below, or shifted inwards. */
+export function labelAt(it, T, u, P) {
+  const s = it.s;
+  const x = T.cx + it.p[0] * T.s;
+  const y = T.cy - it.p[1] * T.s;
+  const gap = it.beside ? (s.markerSize / 2 + 5) * u : 0;
+  if (!P) return { x: x + gap, y, align: it.beside ? 'left' : 'center' };
+  const w = textWidth(it.text, s, u);
+  const pad = s.halo ? 1.5 * u : 0;
+  const h = s.fontSize * u * 1.15 + 2 * pad;
+  const inPlane = (px, py) => [(px - T.cx) / T.s, (T.cy - py) / T.s];
+  const fits = (left) => {
+    const x0 = left - pad;
+    const x1 = left + w + pad;
+    const S = [];
+    for (const fx of [0, 0.5, 1])
+      for (const fy of [-0.5, 0, 0.5]) S.push(inPlane(x0 + (x1 - x0) * fx, y0 + h * fy));
+    return P.outline.some((r) => S.every((q) => in2(r, q[0], q[1])));
+  };
+  let y0 = y;
+  const first = it.beside
+    ? [
+        [x + gap, y],
+        [x - gap - w, y],
+        [x - w / 2, y - gap - h / 2],
+        [x - w / 2, y + gap + h / 2],
+      ]
+    : [[x - w / 2, y]];
+  const tries = [...first];
+  // then shifts inwards, nearest first
+  const step = h / 2;
+  for (let k = 1; k <= 12; k++)
+    for (let a = 0; a < 8; a++) {
+      const t = (a * Math.PI) / 4;
+      tries.push([first[0][0] + Math.cos(t) * k * step * 2, first[0][1] + Math.sin(t) * k * step]);
+    }
+  for (const [lx, ly] of tries) {
+    y0 = ly;
+    if (fits(lx)) return { x: lx, y: ly, align: 'left' };
+  }
+  return { x: x + gap, y, align: it.beside ? 'left' : 'center' };
+}
+export const isLabel = (it) => it.t === 'text' || it.t === 'mark';
 export const DASH = { solid: [], dash: [5, 3.5], dot: [0.01, 2.5], dashdot: [6, 3, 0.01, 3] };
 export const dashOf = (s, u) => DASH[s.dash].map((x) => x * Math.max(1, s.width) * u);
 export const MARK = {
@@ -177,7 +233,8 @@ export function tracePath(ctx, list, T, closed) {
     if (closed || l.closed) ctx.closePath();
   }
 }
-function paint(ctx, it, T, u, al) {
+/* inside: the projection, to keep labels inside its outline, or null */
+function paint(ctx, it, T, u, al, inside) {
   if (it.t === 'path') {
     if (it.fill && it.loops.length) {
       tracePath(ctx, it.loops, T, true);
@@ -221,21 +278,20 @@ function paint(ctx, it, T, u, al) {
       ctx.fillStyle = s.markerColor;
       ctx.fill();
     } else {
+      const at = labelAt(it, T, u, inside);
       ctx.save();
-      ctx.translate(x, y);
-      ctx.font = `${s.italic ? 'italic ' : ''}${s.bold ? '700 ' : '400 '}${s.fontSize * u}px ${FONTS[s.font]}`;
+      ctx.font = fontOf(s, u);
       if ('letterSpacing' in ctx) ctx.letterSpacing = s.spacing * u + 'px';
       ctx.textBaseline = 'middle';
-      ctx.textAlign = it.beside ? 'left' : 'center';
-      const dx = it.beside ? (s.markerSize / 2 + 5) * u : 0;
+      ctx.textAlign = at.align;
       ctx.lineJoin = 'round';
       if (s.halo) {
         ctx.strokeStyle = s.haloColor;
         ctx.lineWidth = 3 * u;
-        ctx.strokeText(it.text, dx, 0);
+        ctx.strokeText(it.text, at.x, at.y);
       }
       ctx.fillStyle = s.fontColor;
-      ctx.fillText(it.text, dx, 0);
+      ctx.fillText(it.text, at.x, at.y);
       ctx.restore();
     }
   }
@@ -251,11 +307,29 @@ export function paintMap(ctx, P, T, u, tol, raster, globe) {
     ctx.fill('nonzero');
   }
   ctx.clip('nonzero');
+  // Shapes are cut at the map's edge. Labels and markers are not, on the globe or when they may cross
+  // the edge; otherwise they move inside. Clipping is switched per item so layers keep their order.
+  const free = globe || !o.labelsInside;
+  let clipped = true;
+  const clip = (on) => {
+    if (on === clipped) return;
+    if (on) {
+      ctx.save();
+      tracePath(ctx, P.outline, T, true);
+      ctx.clip('nonzero');
+    } else ctx.restore();
+    clipped = on;
+  };
   if (raster) raster(ctx);
   const grid = gridItems(P, tol, globe);
   if (o.gridUnder) for (const g of grid) paint(ctx, g, T, u, 1);
   if (inc.drawing) {
-    for (const g of layerItems(P, tol)) for (const it of g.items) paint(ctx, it, T, u, g.opacity);
+    for (const g of layerItems(P, tol))
+      for (const it of g.items) {
+        clip(!(free && isLabel(it)));
+        paint(ctx, it, T, u, g.opacity, free ? null : P);
+      }
+    clip(true);
   }
   if (!o.gridUnder) for (const g of grid) paint(ctx, g, T, u, 1);
   ctx.restore();

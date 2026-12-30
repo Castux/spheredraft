@@ -32,7 +32,7 @@ Open the address it prints. The tool opens with the Earth map, unless it can res
 
 - `examples/earth.json`: the world's countries and the capitals of over 5 million people, from [Natural Earth](https://www.naturalearthdata.com/) (public domain, 1:110m)
 - `examples/demo.json`: a small invented world, with shared borders and a polygon around a pole
-- `examples/agareth.json`: an invented world traced from a hand-drawn map in double stereographic: five subdivisions with shared borders, one of them around the South Pole, an inland sea, rivers, towns and labels on a sphere of 1000 km
+- `examples/agareth.json`: an invented world traced from a hand-drawn map in double stereographic: five subdivisions with shared borders, one of them around the South Pole, an inland sea, rivers, towns and labels on a sphere of 1014 km, from the map's scale key
 
 ## Commands
 

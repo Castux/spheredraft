@@ -47,6 +47,8 @@ This works for polygons of any size, including those around a pole or larger tha
 
 The tiny rotation in `R` is there because snapping puts points exactly on poles, the antimeridian and face edges, where "inside or outside" has no answer. Turning everything by an invisible amount avoids that. Do not remove it. Use `R` for shapes and `R0` for images, the pointer and grid placement.
 
+After projection, `paintMap()` and `svgText()` also cut everything at the map's outline, item by item so that layers keep their order. Markers and names are not cut on the globe, nor when `output.labelsInside` is off. When it is on, `labelAt()` in `app/scene.js` moves a name that would cross the outline to the nearest place where it fits.
+
 ## State and history
 
 `app/state.js` holds one mutable `state` object. `state.doc` is the document, and is the only part that is saved or undone.

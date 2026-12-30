@@ -8,7 +8,7 @@ import { toast } from './app/dom.js';
 import * as documentModel from './app/document.js';
 import * as history from './app/history.js';
 import * as caches from './app/caches.js';
-import { layerItems, ringOf } from './app/scene.js';
+import { labelAt, layerItems, ringOf } from './app/scene.js';
 import * as views from './app/views.js';
 import * as picking from './app/picking.js';
 import * as drawing from './app/drawing.js';
@@ -77,6 +77,7 @@ if (import.meta.env.DEV || location.hash === '#debug') {
     state,
     ringOf,
     layerItems,
+    labelAt,
     sel,
     vsel,
     panel,

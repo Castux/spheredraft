@@ -188,6 +188,8 @@ Parallels and meridians, each with its own step, and a thicker equator if you li
 
 Which parts appear in the flat map and exports: the background color, the background image, the drawing, the map outline, and the face folds of polyhedral nets.
 
+Shapes are always cut at the edge of the map. **Keep labels inside the map**, on by default, moves a name that would cross the edge to where it fits: the other side of its marker, above or below it, or shifted inwards. Turned off, names and markers are drawn whole, even past the edge, which suits a map with room around it. On the globe, names are never cut.
+
 ### Export
 
 - **PNG:** at the width set here, from 200 to 12,000 pixels. "Transparent outside map" leaves the area around the map empty, otherwise white.

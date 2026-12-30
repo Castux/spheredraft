@@ -710,6 +710,9 @@ function mapTab(B) {
     f('Background color', 'sea', 'check'),
     f('Background image', 'image', 'check'),
     f('Drawing', 'drawing', 'check'),
+    Object.assign(f('Keep labels inside the map', 'labelsInside', 'check'), {
+      title: 'Move names that would cross the edge of the map. Off: names and markers may stick out past it.',
+    }),
     f('Map outline', 'outline', 'check'),
     PROJ[o.id].t === 'poly' ? f('Face folds', 'folds', 'check') : '',
   );

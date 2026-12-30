@@ -43,6 +43,7 @@ export const OUT = {
   sea: true,
   image: true,
   drawing: true,
+  labelsInside: true, // move labels that would cross the map's edge; off: draw them whole, past the edge
   grid: 'hex',
   gridSolid: 'match',
   gridN: 8,
