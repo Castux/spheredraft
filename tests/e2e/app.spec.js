@@ -310,7 +310,7 @@ test('scale and rotate handles', async ({ page }) => {
     }, k);
   const diagonal = () =>
     page.evaluate(() => {
-      const p = sd.state.doc.layers[0].objects[0].pts.map(sd.getPoint);
+      const p = sd.state.doc.layers[0].objects[0].pts.map((p) => sd.state.doc.points[p]);
       return sd.angle(p[0], p[2]);
     });
   const before = await diagonal();
@@ -468,7 +468,7 @@ test('our own SVG export comes back unchanged', async ({ page }) => {
     [sd.state.doc.layers[0], sd.state.doc.layers.at(-1)].map((l) => [
       l.name,
       l.objects.length,
-      Math.abs(sd.signedArea(l.objects[0].pts.map(sd.getPoint))),
+      Math.abs(sd.signedArea(l.objects[0].pts.map((p) => sd.state.doc.points[p]))),
     ]),
   );
   expect(areas[1].slice(0, 2)).toEqual(areas[0].slice(0, 2));
@@ -664,6 +664,25 @@ test('the measuring tool gives the distance between two points', async ({ page }
   await expect(bar).toHaveText('Click two points to measure');
   await page.keyboard.press('v');
   await expect(page.locator('#measure')).toBeHidden();
+});
+
+test('Shift-drag over a selected shape boxes its points, and moves nothing', async ({ page }) => {
+  await addSquare(page); // lon -15..15, lat 10..30, selected
+  await page.keyboard.press('v');
+  const before = await page.evaluate(() =>
+    sd.state.doc.layers[0].objects[0].pts.map((p) => sd.state.doc.points[p]),
+  );
+  // start inside the square, box its bottom right corner
+  await page.keyboard.down('Shift');
+  await drag(page, await at(page, 5, 20), await at(page, 20, 5));
+  await page.keyboard.up('Shift');
+  expect(await page.evaluate(() => [...sd.vsel].length)).toBe(1);
+  expect(
+    await page.evaluate(() => sd.state.doc.layers[0].objects[0].pts.map((p) => sd.state.doc.points[p])),
+  ).toEqual(before);
+  // Shift-click on the shape still removes it from the selection
+  await click(page, -5, 20, ['Shift']);
+  expect(await page.evaluate(() => sd.sel.size)).toBe(0);
 });
 
 test('selected shapes show their length or perimeter and area', async ({ page }) => {

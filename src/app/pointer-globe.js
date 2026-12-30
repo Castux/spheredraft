@@ -85,6 +85,22 @@ function endPointer(e) {
     return;
   }
   if (state.tool === 'select') {
+    const t = d.tap;
+    if (t && t.p) {
+      vsel.has(t.p) ? vsel.delete(t.p) : vsel.add(t.p);
+    } else if (t) {
+      const was = sel.delete(t.o.id);
+      if (!was) {
+        sel.add(t.o.id);
+        state.activeLayerId = layerOf(t.o.id).id;
+      }
+      vsel.clear();
+    }
+    if (t) {
+      panel();
+      dirtyGlobe();
+      return;
+    }
     if (d.empty && !d.e0.shiftKey) {
       sel.clear();
       vsel.clear();
@@ -177,12 +193,16 @@ export function initPointerGlobe() {
     if (state.tool !== 'select') return;
     const S = [...sel].map(objOf).filter((o) => o && !layerOf(o.id).locked && layerOf(o.id).visible);
     const pv = pickVertex(v, S.filter(isPath));
+    // with Shift, a drag is always a box; a click toggles what is under it (see endDrag)
+    if (pv && e.shiftKey) {
+      state.drag.mode = 'marq';
+      state.drag.tap = { p: pv.p };
+      return;
+    }
     if (pv) {
       state.drag.mode = 'vert';
       state.drag.p = pv.p;
-      if (e.shiftKey) {
-        vsel.has(pv.p) ? vsel.delete(pv.p) : vsel.add(pv.p);
-      } else if (!vsel.has(pv.p)) {
+      if (!vsel.has(pv.p)) {
         vsel.clear();
         vsel.add(pv.p);
       }
@@ -196,31 +216,29 @@ export function initPointerGlobe() {
       state.drag.xf = xf;
       return;
     }
-    const m = pickMid(v);
+    const m = !e.shiftKey && pickMid(v);
     if (m && S.includes(m.o)) {
       state.drag.mode = 'vert';
       state.drag.mid = m;
       return;
     }
     const o = pickObject(v, x, y);
+    if (e.shiftKey) {
+      state.drag.mode = 'marq';
+      if (o) state.drag.tap = { o };
+      return;
+    }
     if (o) {
       state.drag.mode = 'obj';
       state.drag.o = o;
-      state.drag.was = sel.has(o.id);
-      if (e.shiftKey) {
-        state.drag.was ? sel.delete(o.id) : sel.add(o.id);
-      } else if (!state.drag.was) {
+      if (!sel.has(o.id)) {
         sel.clear();
         sel.add(o.id);
       }
-      if (!e.shiftKey || !state.drag.was) state.activeLayerId = layerOf(o.id).id;
+      state.activeLayerId = layerOf(o.id).id;
       vsel.clear();
       panel();
       dirtyGlobe();
-      return;
-    }
-    if (e.shiftKey) {
-      state.drag.mode = 'marq';
       return;
     }
     state.drag.mode = 'rot';

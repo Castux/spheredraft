@@ -99,8 +99,9 @@ For shapes, select them: the panel shows the length of polylines, and the perime
 ### Selecting
 
 - Click a shape to select it, and Shift-click to add or remove shapes. Clicking a shape also makes its layer the active one.
-- Shift-drag on empty space to select with a box: shapes first, then, once shapes are selected, their points.
+- Shift-drag to select with a box, starting anywhere, even on a shape: with no shape selected, the box selects shapes; once shapes are selected, it selects their points. With Shift held, a drag never moves anything.
 - Click a point of a selected shape to select that point, and Shift-click to select several.
+- Selected points move, scale and rotate together: drag one of them, or use the outer handles. To reshape a border between two polygons, select one of them, box the border points and drag: the other polygon follows, since the points are shared.
 - Ctrl+A selects everything on visible, unlocked layers. Esc clears the point selection, then the shape selection.
 
 ### Moving, scaling and rotating
