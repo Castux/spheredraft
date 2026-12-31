@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { angle, cross, dot, fromLL, orient, toLL } from '../../src/core/vector.js';
-import { orientRing, pathLength, ringArea, ringContains, signedArea } from '../../src/core/arcs.js';
+import {
+  circleArea,
+  circleLength,
+  circleRing,
+  onCircle,
+  orientRing,
+  pathLength,
+  ringArea,
+  ringContains,
+  signedArea,
+} from '../../src/core/arcs.js';
 import { solid } from '../../src/core/solids.js';
 import { llGrid, polyGrid } from '../../src/core/grids.js';
 
@@ -85,4 +95,29 @@ test('pathLength and ringArea measure on the unit sphere', () => {
   const eq = [0, 90, 180, 270].map((l) => fromLL(l, 0));
   close(pathLength(eq, true), 2 * Math.PI);
   close(ringArea(eq), 2 * Math.PI);
+});
+
+test('circles: outline, inside, length and area, up to almost the whole sphere', () => {
+  for (const [lon, lat] of [
+    [0, 90],
+    [175, 0],
+    [-60, -30],
+    [33, 89.99],
+  ])
+    for (const deg of [0.5, 8, 60, 90, 120, 179]) {
+      const c = fromLL(lon, lat);
+      const r = (deg * Math.PI) / 180;
+      const ring = circleRing(c, r);
+      for (const v of ring) assert.ok(Math.abs(angle(c, v) - r) < 1e-9);
+      // counterclockwise around the centre, so the cap around it is on the left, even past a hemisphere
+      assert.ok(dot(cross(ring[0], ring[1]), c) > 0, `${deg}`);
+      if (deg !== 90) {
+        assert.equal(ringContains(orientRing(ring, deg > 90), c), true, `${deg}`);
+        assert.ok(Math.abs(ringArea(ring, deg > 90) - circleArea(r)) / circleArea(r) < 1e-3, `${deg}`);
+      }
+      assert.ok(Math.abs(pathLength(ring, true) - circleLength(r)) / circleLength(r) < 1e-4);
+      const q = onCircle(c, r, fromLL(lon + 40, lat - 40));
+      assert.ok(Math.abs(angle(c, q) - r) < 1e-9);
+    }
+  assert.ok(Math.abs(circleArea(Math.PI / 2) - 2 * Math.PI) < 1e-12);
 });

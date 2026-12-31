@@ -2,15 +2,25 @@
 import { DEG, PI, RAD, angle, clamp, matVec, norm, rotAB, toLL } from '../core/vector.js';
 import { sel, snapOpt, state, vsel } from './state.js';
 import { $, toast } from './dom.js';
-import { addPoint, editable, getPoint, isPath, layerOf, objOf } from './document.js';
+import { addPoint, editable, getPoint, isCircle, isPath, layerOf, objOf } from './document.js';
 import { commit, restore } from './history.js';
 import { dirtyAll, dirtyGlobe, fromScr, globeCanvas, toScr } from './views.js';
-import { badEdges, dpx, insertOnEdge, pickEdge, pickMid, pickObject, pickVertex, snapTo } from './picking.js';
-import { canDraw, clickDraw, endFree } from './drawing.js';
+import {
+  badEdges,
+  dpx,
+  insertOnEdge,
+  pickEdge,
+  pickMid,
+  pickObject,
+  pickVertex,
+  radiusHandle,
+  snapTo,
+} from './picking.js';
+import { canDraw, clickDraw, draftBar, endFree } from './drawing.js';
 import { anyAnti, mergePoint, removeObjects, removePoints } from './editing.js';
-import { pickXf, xfAz, xfPoint } from './transform.js';
+import { pickXf, scaledCircles, xfAz, xfPoint } from './transform.js';
 import { panel } from './panel.js';
-import { clickMeasure, measureBar } from './measure.js';
+import { clickMeasure, fmtLength, measureBar } from './measure.js';
 import { dragPlace, pickPlace } from './image-place.js';
 
 const pointers = new Map();
@@ -41,7 +51,7 @@ function endPointer(e) {
     return;
   }
   if (d.mode === 'free') return endFree();
-  if (d.mode === 'img') {
+  if (d.mode === 'img' || d.mode === 'rad') {
     if (d.moved) {
       state.globeMoving = false;
       commit();
@@ -209,7 +219,22 @@ export function initPointerGlobe() {
     }
     if (state.tool !== 'select') return;
     const S = [...sel].map(objOf).filter((o) => o && !layerOf(o.id).locked && layerOf(o.id).visible);
+    for (const o of S.filter(isCircle)) {
+      const h = toScr(radiusHandle(o));
+      if (h && Math.hypot(h[0] - x, h[1] - y) < 9) {
+        state.drag.mode = 'rad';
+        state.drag.o = o;
+        return;
+      }
+    }
     const pv = pickVertex(v, S.filter(isPath));
+    // a circle's centre drags like a point, but is not a point to select
+    const pc = !pv && !e.shiftKey && pickVertex(v, S.filter(isCircle));
+    if (pc) {
+      state.drag.mode = 'vert';
+      state.drag.p = pc.p;
+      return;
+    }
     // with Shift, a drag is always a box; a click toggles what is under it (see endDrag)
     if (pv && e.shiftKey) {
       state.drag.mode = 'marq';
@@ -276,7 +301,8 @@ export function initPointerGlobe() {
     state.hover = v;
     readout(v);
     if (!state.drag) {
-      state.cursor = v && ['line', 'polygon', 'poi', 'measure'].includes(state.tool) ? snapTo(v, e) : null;
+      state.cursor =
+        v && ['line', 'polygon', 'poi', 'measure', 'circle'].includes(state.tool) ? snapTo(v, e) : null;
       if (state.cursor && !state.cursor.kind) state.cursor = { v };
       if (state.tool === 'insert' && v) {
         const q = pickEdge(
@@ -286,6 +312,7 @@ export function initPointerGlobe() {
         state.cursor = q ? { v: q.q, kind: 'edge' } : null;
       }
       if (state.tool === 'measure') measureBar();
+      if (state.draft && state.draft.type === 'circle') draftBar();
       dirtyAll();
       return;
     }
@@ -326,9 +353,18 @@ export function initPointerGlobe() {
           }
         if (state.drag.lk) toast('Points shared with a locked layer stay where they are.');
         state.drag.ids = ids;
+        // circles scale their radius with the scale handles
+        if (state.drag.mode === 'xf') state.drag.radii = scaledCircles(ids);
         state.drag.orig = {};
         for (const p of ids) state.drag.orig[p] = getPoint(p);
       }
+    }
+    if (state.drag.mode === 'rad') {
+      const o = state.drag.o;
+      if (v) o.radius = clamp(angle(getPoint(o.pts[0]), v) * DEG, 1e-4, 179.9);
+      $('pos').textContent = `Radius ${fmtLength(o.radius * RAD)}`;
+      dirtyAll();
+      return;
     }
     if (state.drag.mode === 'img') {
       state.globeMoving = true;
@@ -371,6 +407,7 @@ export function initPointerGlobe() {
         keep[p] = getPoint(p);
         state.doc.points[p] = xfPoint(X.c, state.drag.orig[p], k, t);
       }
+      for (const [o, r] of state.drag.radii || []) o.radius = Math.min(179.9, r * k);
       if (badEdges(state.drag.ids)) for (const p of state.drag.ids) state.doc.points[p] = keep[p];
       $('pos').textContent =
         state.drag.xf.k === 'rot'

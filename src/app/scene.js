@@ -5,7 +5,7 @@ import { fillPath, strokePath } from '../core/clip.js';
 import { in2 } from '../core/rings2d.js';
 import { state } from './state.js';
 import { el } from './dom.js';
-import { getPoint, isPath, isPoly } from './document.js';
+import { circleOf, getPoint, isCircle, isPath, isPoly } from './document.js';
 import { equatorGeo, gratGeo, gridGeo } from './caches.js';
 
 export const FONTS = {
@@ -76,10 +76,11 @@ export function layerItems(P, tol) {
     const items = [];
     const s = l.style;
     for (const o of l.objects) {
-      if (isPath(o)) {
+      if (isPath(o) || isCircle(o)) {
         const it = { t: 'path', id: o.id, name: o.name };
-        if (isPoly(o) && s.fill) {
-          const r = ringOf(o);
+        const ring = isCircle(o) ? circleOf(o) : null;
+        if ((isPoly(o) || ring) && s.fill) {
+          const r = ring || ringOf(o);
           it.fill = { color: s.fillColor, opacity: s.fillOpacity, pattern: s.pattern };
           it.loops = fillPath(
             P,
@@ -91,8 +92,8 @@ export function layerItems(P, tol) {
           it.stroke = s;
           it.lines = strokePath(
             P,
-            o.pts.map((p) => matVec(P.R, getPoint(p))),
-            isPoly(o),
+            (ring || o.pts.map(getPoint)).map((v) => matVec(P.R, v)),
+            isPoly(o) || !!ring,
             tol,
           );
         }

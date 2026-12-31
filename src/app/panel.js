@@ -1,10 +1,10 @@
 /* The side panel: Layers, Map and Image tabs. Rebuilt from state by panel(). */
-import { clamp, fromLL, toLL } from '../core/vector.js';
+import { DEG, RAD, clamp, fromLL, toLL } from '../core/vector.js';
 import { PROJ } from '../core/projections.js';
 import { boxOf } from '../core/raster.js';
 import { sel, state, vsel } from './state.js';
 import { $, el, toast, uid } from './dom.js';
-import { actLayer, getPoint, imgSrc, isPath, isPoly, layer, layerOf, objOf } from './document.js';
+import { actLayer, getPoint, imgSrc, isCircle, isPath, isPoly, layer, layerOf, objOf } from './document.js';
 import { commit, round9 } from './history.js';
 import { gridGeo, imageChanged, outProj } from './caches.js';
 import { dirtyAll } from './views.js';
@@ -248,7 +248,7 @@ function layersTab(B) {
   const O = [...sel].map(objOf).filter(Boolean);
   if (O.length) {
     const one = O.length === 1 && O[0];
-    const n = { polygon: 'Polygon', line: 'Polyline', poi: 'Point of interest' };
+    const n = { polygon: 'Polygon', line: 'Polyline', poi: 'Point of interest', circle: 'Circle' };
     B.append(head(one ? n[one.type] : O.length + ' objects'));
     if (one) {
       B.append(
@@ -276,7 +276,28 @@ function layersTab(B) {
           ),
         );
     }
-    if (O.some(isPath)) B.append(el('p', { class: 'note', id: 'measures' }, measureText(O)));
+    if (O.some((o) => isPath(o) || isCircle(o)))
+      B.append(el('p', { class: 'note', id: 'measures' }, measureText(O)));
+    if (one && isCircle(one))
+      B.append(
+        row(
+          'Radius',
+          live(
+            () => Number((one.radius * RAD * state.doc.sphereRadius).toPrecision(6)),
+            (v) => (one.radius = clamp((v / state.doc.sphereRadius) * DEG, 1e-4, 179.9)),
+            'num',
+            {
+              min: 0,
+              step: 'any',
+              after: (done) => {
+                if (!done) return;
+                const m = $('measures');
+                if (m) m.textContent = measureText(O);
+              },
+            },
+          ),
+        ),
+      );
     if (one) {
       const pid = isPath(one) ? (vsel.size === 1 ? [...vsel][0] : null) : one.pts[0];
       if (pid && getPoint(pid)) {
@@ -423,8 +444,8 @@ function styleSection(B, A) {
   const op = (...a) => ({ opts: a.map((x) => [x, x[0].toUpperCase() + x.slice(1)]) });
   const re = { rebuild: true };
   B.append(head(`Style of layer "${A.name}"`));
-  if (has('line') || has('polygon')) {
-    B.append(subhead('Polylines and polygons'), f('Line', 'stroke', 'check', re));
+  if (has('line') || has('polygon') || has('circle')) {
+    B.append(subhead('Lines and shapes'), f('Line', 'stroke', 'check', re));
     if (s.stroke)
       B.append(
         f('Line color', 'color', 'color'),
@@ -442,7 +463,7 @@ function styleSection(B, A) {
         f('Corners', 'join', 'select', op('round', 'miter', 'bevel')),
       );
   }
-  if (has('polygon')) {
+  if (has('polygon') || has('circle')) {
     B.append(f('Fill', 'fill', 'check', re));
     if (s.fill)
       B.append(

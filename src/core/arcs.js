@@ -85,3 +85,32 @@ export function ringArea(r, invert) {
   const s = signedArea(orientRing(r, invert));
   return s < 0 ? s + 4 * PI : s;
 }
+
+/* Circles: every point at `r` radians from the centre `c`. They are drawn as a ring of
+   short great-circle arcs, `n` of them, which no screen can tell from the true circle. */
+export const CIRCLE_N = 256;
+export function circleRing(c, r, n = CIRCLE_N) {
+  const a = Math.abs(c[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const u = norm(cross(c, a));
+  const w = cross(c, u);
+  const cr = Math.cos(r);
+  const sr = Math.sin(r);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = (2 * PI * i) / n;
+    const ct = Math.cos(t);
+    const st = Math.sin(t);
+    out.push(norm([0, 1, 2].map((k) => c[k] * cr + sr * (u[k] * ct + w[k] * st))));
+  }
+  // counterclockwise around the centre, which is then on the left: the inside, even past a hemisphere
+  return dot(cross(out[0], out[1]), c) > 0 ? out : out.reverse();
+}
+/* Point of the circle in the direction of v from the centre, or null when v is the centre or its opposite */
+export function onCircle(c, r, v) {
+  const t = cross(cross(c, v), c);
+  const l = Math.hypot(...t);
+  if (l < 1e-12) return null;
+  return [0, 1, 2].map((k) => c[k] * Math.cos(r) + (t[k] / l) * Math.sin(r));
+}
+export const circleLength = (r) => 2 * PI * Math.sin(r);
+export const circleArea = (r) => 2 * PI * (1 - Math.cos(r));

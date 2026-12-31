@@ -1,14 +1,15 @@
 /* Draws the globe with its editing overlay, and the flat map preview. */
-import { lerpN, matTVec, matVec, norm } from '../core/vector.js';
+import { angle, lerpN, matTVec, matVec, norm } from '../core/vector.js';
+import { circleRing } from '../core/arcs.js';
 import { makeProj } from '../core/projections.js';
 import { strokePath } from '../core/clip.js';
 import { rasterRows } from '../core/raster.js';
 import { sel, state, vsel } from './state.js';
 import { $, css, el } from './dom.js';
-import { getPoint, isPath, isPoly, objOf } from './document.js';
+import { circleOf, getPoint, isCircle, isPath, isPoly, objOf } from './document.js';
 import { outKey, outProj } from './caches.js';
 import { paintMap, tracePath } from './scene.js';
-import { edgesOf } from './picking.js';
+import { edgesOf, radiusHandle } from './picking.js';
 import { drawXf } from './transform.js';
 import { placeShape } from './image-place.js';
 import { measureEnds } from './measure.js';
@@ -152,7 +153,21 @@ function overlay() {
   for (const id of sel) {
     const o = objOf(id);
     if (!o) continue;
-    if (isPath(o)) {
+    if (isCircle(o)) {
+      path(circleOf(o), true, 1.4);
+      const c = toScr(getPoint(o.pts[0]));
+      if (c) box(c, 3.2, false);
+      const h = toScr(radiusHandle(o));
+      if (h) {
+        globeCtx.beginPath();
+        globeCtx.arc(h[0], h[1], 4.5, 0, 7);
+        globeCtx.fillStyle = '#fff';
+        globeCtx.fill();
+        globeCtx.strokeStyle = M;
+        globeCtx.lineWidth = 1.4;
+        globeCtx.stroke();
+      }
+    } else if (isPath(o)) {
       path(o.pts.map(getPoint), isPoly(o), 1.4);
       for (const [a, b] of edgesOf(o)) {
         const p = toScr(getPoint(a));
@@ -196,6 +211,8 @@ function overlay() {
   if (state.draft) {
     const v = state.draft.pts.map(getPoint);
     if (v.length > 1) path(v, false, 2);
+    if (state.cursor && state.draft.type === 'circle')
+      path(circleRing(v[0], angle(v[0], state.cursor.v)), true, 1.6);
     if (state.cursor && !state.draft.free && v.length) {
       const e = state.cursor.v;
       path([v[v.length - 1], e], false, 1.2, [4, 4]);

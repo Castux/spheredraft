@@ -1,5 +1,5 @@
 /* Tools that create shapes: lines, polygons, freehand, points of interest. */
-import { angle } from '../core/vector.js';
+import { DEG, RAD, angle } from '../core/vector.js';
 import { nearestOnArc } from '../core/arcs.js';
 import { sel, snapOpt, state, vsel } from './state.js';
 import { $, toast, uid } from './dom.js';
@@ -8,7 +8,7 @@ import { commit, restore } from './history.js';
 import { dirtyAll, dirtyGlobe, globeCanvas } from './views.js';
 import { antipodal, dpx, placePoint, snapTo } from './picking.js';
 import { panel } from './panel.js';
-import { measureBar } from './measure.js';
+import { fmtLength, measureBar } from './measure.js';
 import { setPlacing } from './image-place.js';
 
 export const TOOLS = {
@@ -33,6 +33,11 @@ export const TOOLS = {
     'Freehand',
     'F',
     'Hold and draw. End near the start to make a polygon. Rotate with the right button or while holding Space.',
+  ],
+  circle: [
+    'Circle',
+    'C',
+    'Click the center, then click again for the radius. The center snaps like any point, so a circle can be centered on a place.',
   ],
   poi: [
     'Point of interest',
@@ -112,6 +117,7 @@ function borderBetween(a, b) {
 export function clickDraw(v, ev) {
   if (!state.draft && !canDraw()) return;
   const s = snapTo(v, ev);
+  if (state.tool === 'circle') return clickCircle(s);
   if (state.tool === 'poi') {
     const o = {
       id: uid('o'),
@@ -170,8 +176,31 @@ export function clickDraw(v, ev) {
   draftBar();
   dirtyAll();
 }
+/* Circle tool: the first click places the centre, the second sets the radius */
+function clickCircle(s) {
+  if (!state.draft) {
+    state.draft = { type: 'circle', pts: [placePoint(s)] };
+    draftBar();
+    return dirtyAll();
+  }
+  const c = state.draft.pts[0];
+  if (dpx(getPoint(c), s.v) < 3) return;
+  const o = { id: uid('o'), type: 'circle', name: '', pts: [c], radius: circleRadius(s.v) };
+  actLayer().objects.push(o);
+  state.draft = null;
+  draftBar();
+  sel.clear();
+  vsel.clear();
+  sel.add(o.id);
+  commit();
+  panel();
+}
+/* Radius in degrees of the circle being drawn, out to v */
+export const circleRadius = (v) =>
+  Math.round(Math.min(179.9, angle(getPoint(state.draft.pts[0]), v) * DEG) * 1e6) / 1e6;
 export function finish() {
   if (!state.draft) return;
+  if (state.draft.type === 'circle') return toast('Click on the globe to set the radius.');
   const min = state.draft.type === 'polygon' ? 3 : 2;
   const D = state.draft.pts;
   if (D.length < min) {
@@ -212,7 +241,13 @@ export function popDraft() {
 }
 export function draftBar() {
   $('draft').hidden = !state.draft || state.draft.free;
-  if (state.draft)
+  const circle = state.draft && state.draft.type === 'circle';
+  $('dfin').hidden = $('dpop').hidden = circle;
+  if (circle)
+    $('draftn').textContent = state.cursor
+      ? `Radius ${fmtLength(circleRadius(state.cursor.v) * RAD)}`
+      : 'Radius';
+  else if (state.draft)
     $('draftn').textContent = state.draft.pts.length + (state.draft.pts.length === 1 ? ' point' : ' points');
 }
 function simplify(V, eps) {

@@ -77,6 +77,8 @@ Rings are oriented with the inside on the left before merging or splitting, so p
 
 ## Import
 
+Circles are the one shape whose outline is not made of great-circle arcs. They are stored as a center and a radius, and `circleRing()` in `core/arcs.js` turns them into a ring of 256 short arcs wherever they are drawn, so the projection and clipping code never sees a curve. Picking and measures use the exact center and radius. Merge, split, snapping and shared points ignore circles' outlines.
+
 SVG and GeoJSON both become the same flat shapes (`app/import-svg.js`, `geoShapes()`), then `placeShapes()` puts them on the sphere. Straight segments are subdivided until they match the great circles closely enough.
 
 SVG files are untrusted. They are laid out in a sandboxed frame with scripts and network turned off, which lets the browser resolve stylesheets and transforms. Keep the `sandbox` attribute and the content security policy. The build prints a warning about that policy, which can be ignored: the plugin mistakes the frame's policy for the page's own.

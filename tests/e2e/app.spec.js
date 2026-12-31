@@ -657,6 +657,90 @@ test('a local map moves, scales and turns on the globe, and keeps its shape over
   await expect(page.getByLabel('Rotation')).toHaveValue(String(d.spin));
 });
 
+test('circles: drawn around a shared center, resized, measured, scaled, saved and deleted', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    sd.state.doc.sphereRadius = 1;
+    sd.state.view.lon = 0;
+    sd.state.view.lat = 20;
+    sd.dirtyAll();
+  });
+  // a point of interest, then a circle centered on it
+  await page.keyboard.press('o');
+  await click(page, 0, 20);
+  await page.locator('#globe').focus();
+  await page.keyboard.press('c');
+  await click(page, 0, 20);
+  await click(page, 0, 30);
+  const one = () =>
+    page.evaluate(() => {
+      const o = sd.state.doc.layers[0].objects.find((x) => x.type === 'circle');
+      return (
+        o && {
+          radius: o.radius,
+          shared: sd.state.doc.layers[0].objects.filter((x) => x.pts[0] === o.pts[0]).length,
+        }
+      );
+    });
+  const a = await one();
+  expect(a.radius).toBeCloseTo(10, 1);
+  expect(a.shared).toBe(2);
+  await expect(page.locator('#measures')).toContainText('Radius 0.1745');
+  // drag the radius handle out to 15°
+  await page.keyboard.press('v');
+  const h = await page.evaluate(() => {
+    const o = sd.state.doc.layers[0].objects.find((x) => x.type === 'circle');
+    const s = sd.toScr(sd.radiusHandle(o));
+    const r = document.getElementById('globe').getBoundingClientRect();
+    return [s[0] + r.left, s[1] + r.top];
+  });
+  await drag(page, h, await at(page, 0, 35));
+  expect((await one()).radius).toBeCloseTo(15, 0);
+  // exact radius from the panel, in sphere units
+  await page.getByLabel('Radius', { exact: true }).fill(String(Math.PI / 18));
+  await page.getByLabel('Radius', { exact: true }).press('Enter');
+  expect((await one()).radius).toBeCloseTo(10, 6);
+  await expect(page.locator('#measures')).toContainText(
+    `area ${(2 * Math.PI * (1 - Math.cos(Math.PI / 18))).toPrecision(4)}`,
+  );
+  // saved and opened again
+  const back = await page.evaluate(() => {
+    const { d } = sd.parseDoc(sd.toJSON());
+    return d.layers[0].objects.find((x) => x.type === 'circle');
+  });
+  expect(back.radius).toBeCloseTo(10, 6);
+  // scaling a selection scales the circle's radius too
+  await page.evaluate(() => {
+    const L = sd.state.doc.layers[0];
+    const pts = [
+      [40, 0],
+      [50, 0],
+      [45, 10],
+    ].map((p) => sd.addPoint(sd.fromLL(...p)));
+    L.objects.push({ id: 'tri', type: 'polygon', name: '', pts });
+    sd.commit();
+    sd.sel.clear();
+    for (const o of L.objects) if (o.type !== 'poi') sd.sel.add(o.id);
+    sd.transformSel(2, 0);
+  });
+  expect((await one()).radius).toBeCloseTo(20, 6);
+  // SVG export draws it, and Delete removes the circle but keeps the place
+  expect(await page.evaluate(async () => (await sd.svgText()).match(/<path/g).length)).toBeGreaterThan(1);
+  await page.evaluate(() => {
+    sd.sel.clear();
+    sd.sel.add(sd.state.doc.layers[0].objects.find((x) => x.type === 'circle').id);
+    sd.panel();
+  });
+  await page.locator('#globe').focus();
+  await page.keyboard.press('Delete');
+  expect(await one()).toBeUndefined();
+  expect(await page.evaluate(() => sd.state.doc.layers[0].objects.map((o) => o.type))).toEqual([
+    'poi',
+    'polygon',
+  ]);
+});
+
 test('save writes back to the open file, and opening restores the map', async ({ page }) => {
   // The system file dialog cannot be automated, so stand in for it
   await page.evaluate(() => {

@@ -1,6 +1,7 @@
 /* The document model: defaults, lookups and point access.
    Styles belong to layers: every object on a layer looks the same. */
-import { norm } from '../core/vector.js';
+import { RAD, norm } from '../core/vector.js';
+import { circleRing } from '../core/arcs.js';
 import { state } from './state.js';
 import { uid } from './dom.js';
 
@@ -101,6 +102,9 @@ export const addPoint = (v) => {
 };
 export const isPoly = (o) => o.type === 'polygon';
 export const isPath = (o) => o.type === 'line' || o.type === 'polygon';
+export const isCircle = (o) => o.type === 'circle';
+/* A circle's outline, as world vectors; its radius is stored in degrees */
+export const circleOf = (o) => circleRing(getPoint(o.pts[0]), o.radius * RAD);
 export function* editable() {
   for (const l of state.doc.layers) if (l.visible && !l.locked) for (const o of l.objects) yield [o, l];
 }

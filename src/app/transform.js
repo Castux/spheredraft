@@ -3,7 +3,7 @@ import { PI, RAD, angle, cross, dot, matVec, norm, rotAxis } from '../core/vecto
 import { strokePath } from '../core/clip.js';
 import { sel, state, vsel } from './state.js';
 import { css, toast } from './dom.js';
-import { getPoint, layerOf, objOf } from './document.js';
+import { getPoint, isCircle, layerOf, objOf } from './document.js';
 import { commit, restore } from './history.js';
 import { tracePath } from './scene.js';
 import { globeCtx, toScr } from './views.js';
@@ -62,10 +62,20 @@ function dropLocked(ids) {
   if (hit) toast('Points shared with a locked layer stay where they are.');
   return ids;
 }
+/* Selected circles whose centres are among the moved points, with their radii */
+export function scaledCircles(ids) {
+  if (vsel.size > 1) return [];
+  return [...sel]
+    .map(objOf)
+    .filter((o) => o && isCircle(o) && ids.has(o.pts[0]))
+    .map((o) => [o, o.radius]);
+}
 export function transformSel(k, deg) {
   const X = xfInfo();
   if (!X) return toast('Select a shape, or at least two objects or points.');
-  for (const p of dropLocked(X.ids)) state.doc.points[p] = xfPoint(X.c, getPoint(p), k, deg * RAD);
+  const ids = dropLocked(X.ids);
+  for (const p of ids) state.doc.points[p] = xfPoint(X.c, getPoint(p), k, deg * RAD);
+  for (const [o, r] of scaledCircles(ids)) o.radius = Math.min(179.9, r * k);
   if (anyAnti()) {
     restore(state.lastSnapshot);
     return toast('That would place two neighbors exactly opposite each other.');

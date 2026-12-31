@@ -41,12 +41,13 @@ Layers are listed bottom to top, and so are the objects in them.
 
 | Field    | Meaning                                                                                              |
 | -------- | ---------------------------------------------------------------------------------------------------- |
-| `type`   | `line`, `polygon` or `poi`                                                                           |
+| `type`   | `line`, `polygon`, `circle` or `poi`                                                                 |
 | `pts`    | Point ids: at least 2 for a line, 3 for a polygon, exactly 1 otherwise. Polygons close by themselves |
 | `name`   | Name, shown for points of interest when their layer's `showName` is on                               |
 | `invert` | `true` when a polygon covers the larger side of its ring                                             |
+| `radius` | For a circle, its radius in degrees of arc, above 0 and below 180. Its one point is its center       |
 
-Edges are the shortest great-circle arcs between consecutive points. Two neighbors must not be exactly opposite.
+Edges are the shortest great-circle arcs between consecutive points. Two neighbors must not be exactly opposite. A circle has no edges: it is every point at `radius` degrees from its center.
 
 Objects have no style of their own: every object on a layer is drawn with the layer's `style`. Style properties and their defaults are in `STYLE` in `src/app/document.js`. Colors are always `#rrggbb`. Sizes are in 1/1200 of the flat map's width.
 

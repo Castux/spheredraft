@@ -1,9 +1,10 @@
 /* The measuring tool, and the lengths and areas shown for selected shapes.
    Distances follow great circles. The sphere's radius is a document setting, in whatever unit the user means. */
-import { pathLength, ringArea } from '../core/arcs.js';
+import { circleArea, circleLength, pathLength, ringArea } from '../core/arcs.js';
+import { RAD } from '../core/vector.js';
 import { state } from './state.js';
 import { $, toast } from './dom.js';
-import { getPoint, isPath, isPoly } from './document.js';
+import { getPoint, isCircle, isPoly } from './document.js';
 import { dirtyGlobe } from './views.js';
 import { antipodal, dpx, snapTo } from './picking.js';
 
@@ -14,21 +15,21 @@ const fmt = (x) =>
 export const fmtLength = (a) => fmt(a * state.doc.sphereRadius);
 export const fmtArea = (a) => fmt(a * state.doc.sphereRadius ** 2);
 
-/* Text for selected objects: the length of lines, the perimeter and area of polygons */
+/* Text for selected objects: the length of lines, the perimeter and area of polygons and circles */
 export function measureText(O) {
   const lines = O.filter((o) => o.type === 'line');
-  const polys = O.filter(isPoly);
-  if (!O.some(isPath)) return '';
-  const len = (o) => pathLength(o.pts.map(getPoint), isPoly(o));
+  const polys = O.filter((o) => isPoly(o) || isCircle(o));
+  if (!lines.length && !polys.length) return '';
+  const len = (o) =>
+    isCircle(o) ? circleLength(o.radius * RAD) : pathLength(o.pts.map(getPoint), isPoly(o));
+  const area = (o) => (isCircle(o) ? circleArea(o.radius * RAD) : ringArea(o.pts.map(getPoint), o.invert));
   const sum = (A, f) => A.reduce((s, o) => s + f(o), 0);
   const total = O.length > 1 ? 'total ' : '';
   const out = [];
+  if (O.length === 1 && isCircle(O[0])) out.push(`radius ${fmtLength(O[0].radius * RAD)}`);
   if (lines.length) out.push(`${total}length ${fmtLength(sum(lines, len))}`);
   if (polys.length)
-    out.push(
-      `${total}perimeter ${fmtLength(sum(polys, len))}`,
-      `${total}area ${fmtArea(sum(polys, (o) => ringArea(o.pts.map(getPoint), o.invert)))}`,
-    );
+    out.push(`${total}perimeter ${fmtLength(sum(polys, len))}`, `${total}area ${fmtArea(sum(polys, area))}`);
   const s = out.join(', ');
   return s[0].toUpperCase() + s.slice(1);
 }

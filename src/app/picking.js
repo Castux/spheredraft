@@ -1,8 +1,8 @@
 /* Finds what is under the pointer, and snaps to points, edges and grid. */
-import { angle, dot, lerpN } from '../core/vector.js';
-import { nearestOnArc, ringContains } from '../core/arcs.js';
+import { RAD, angle, dot, lerpN } from '../core/vector.js';
+import { nearestOnArc, onCircle, ringContains } from '../core/arcs.js';
 import { sel, snapOpt, state } from './state.js';
-import { addPoint, editable, getPoint, isPath, isPoly, objOf } from './document.js';
+import { addPoint, editable, getPoint, isCircle, isPath, isPoly, objOf } from './document.js';
 import { gridGeo } from './caches.js';
 import { FONTS, ringOf } from './scene.js';
 import { globeCtx, toScr } from './views.js';
@@ -14,6 +14,12 @@ export const edgesOf = (o) => {
   return e;
 };
 export const dpx = (a, b) => angle(a, b) * state.globeView.T.s;
+/* Where a circle's radius handle sits: on its outline, to the right of its centre on screen */
+export function radiusHandle(o) {
+  const c = getPoint(o.pts[0]);
+  const R = state.globeView.P.R0;
+  return onCircle(c, o.radius * RAD, R[1]) || onCircle(c, o.radius * RAD, R[2]);
+}
 export function pickVertex(v, objs, tol) {
   let best = null;
   let d = tol || 9;
@@ -62,6 +68,11 @@ export function pickObject(v, x, y) {
       if (isPath(o)) {
         if (pickEdge(v, [o], Math.max(6, s.width / 2 + 3))) return o;
         if (isPoly(o) && s.fill && ringContains(ringOf(o), v)) return o;
+      } else if (isCircle(o)) {
+        const a = angle(getPoint(o.pts[0]), v);
+        const r = o.radius * RAD;
+        if (Math.abs(a - r) * state.globeView.T.s < Math.max(6, s.width / 2 + 3)) return o;
+        if (s.fill && a < r) return o;
       } else {
         const p = toScr(getPoint(o.pts[0]));
         if (!p) continue;

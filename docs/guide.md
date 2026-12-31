@@ -66,6 +66,7 @@ The bottom right corner shows the latitude and longitude under the pointer.
 | Polyline          | L   | Click to add points. Click the last point again, or press Enter, to finish                                                      |
 | Polygon           | P   | Click to add points. Click the first point, or press Enter, to close it. Shift-click a border point to follow that border to it |
 | Freehand          | F   | Hold the button and draw. Ending near the start makes a polygon                                                                 |
+| Circle            | C   | Click the center, then click again for the radius. See Circles                                                                  |
 | Point of interest | O   | Click to place it, then type its name in the panel                                                                              |
 | Measure           | M   | Click two points to measure the distance between them. See Measuring                                                            |
 
@@ -74,6 +75,14 @@ New shapes go on the active layer, highlighted in the layer list. A locked or hi
 While drawing a polyline or polygon, a bar shows Finish, Remove last (also Backspace) and Cancel (also Esc).
 
 Following a border with Shift-click is how neighbors get an exact shared border: start the new polygon on a point of the existing one, then Shift-click another of its points, and the whole border between them is added.
+
+### Circles
+
+A circle is every place at the same distance from its center, measured along the sphere: a range, a zone of influence, a distance from a city. While drawing, the bar shows the radius in the unit of the sphere radius. The center snaps like any point, so with "share points" on, a circle drawn from a place stays centered on it when the place moves.
+
+Selected, a circle shows its center, which drags to move it, and a round handle on its outline, which drags to change its radius. The panel gives the exact radius, in the unit of the sphere radius. Scaling a selection with the handles or the panel scales its circles too.
+
+A circle takes its layer's line and fill. It fills everything within its radius, even past a hemisphere. Circles stay circles: they do not merge or split, and their outline has no points to snap to or share.
 
 ## Snapping
 
@@ -248,7 +257,7 @@ Drop a map file to open it, an SVG or GeoJSON file to import it, or an image to 
 | Keys                     | Action                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
 | V I X                    | Select, insert point, delete                                                                |
-| L P F O                  | Polyline, polygon, freehand, point of interest                                              |
+| L P F C O                | Polyline, polygon, freehand, circle, point of interest                                      |
 | M                        | Measure                                                                                     |
 | Enter, Esc               | Finish or cancel the shape being drawn; Esc also ends placing an image and clears a measure |
 | Backspace, Delete        | Remove the last drawn point, or delete the selection                                        |

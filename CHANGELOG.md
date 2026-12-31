@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Circles (C): click a center, then a radius. For ranges, zones and distances: the radius shows in the unit of the sphere radius, the center can be shared with a place, and the perimeter and area are exact. A round handle changes the radius. Circles are their own kind of shape and do not merge or split with polygons.
 - Removed the small demo map, `examples/demo.json`. The Earth and Agareth examples show more.
 - The octahedron butterfly now joins its two halves along an edge, as Cahill and Waterman butterflies do: the four northern faces fan around the pole without gaps, with the southern faces hanging below. Before, the halves touched only at the pole.
 - Shift-drag now always draws a selection box, even when it starts on a shape. Before, starting on a shape moved it, so a border between two polygons could not be boxed. Shift-click still adds or removes a shape or point.
