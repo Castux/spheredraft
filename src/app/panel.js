@@ -599,7 +599,7 @@ function projFields(B, o, after, imgMode) {
         ),
       ),
     );
-  if (d.t === 'azi' && o.id !== 'ortho' && !o.double) B.append(F('Radius (degrees)', 'radius', 5, d.max));
+  if (d.t === 'azi' && d.max > 90 && !o.double) B.append(F('Radius (degrees)', 'radius', 5, d.max));
 }
 function mapTab(B) {
   const o = state.doc.output;

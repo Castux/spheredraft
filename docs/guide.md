@@ -175,9 +175,11 @@ Below, the style of the active layer, in two groups. A layer shows only the grou
 
 The projection of the flat map and of exports:
 
-- **World maps:** Equirectangular, Mercator, Mollweide, Robinson, Equal Earth.
+- **World maps:** Equirectangular, Mercator, Mollweide, Robinson, Equal Earth, HEALPix, Peirce quincuncial.
+  - HEALPix keeps areas. It is cut at the poles into four triangles each, at longitudes 0, ±90 and 180 from the center.
+  - Peirce quincuncial keeps angles and fills a square. The hemisphere around the center is the diamond in the middle, and the other one folds out into the four corners. It is usually centered on a pole: set Center latitude to 90.
 - **Polyhedra:** nets of the icosahedron, octahedron, octahedron butterfly, tetrahedron and tetrahedron strip. Each face is a gnomonic projection, so great circles stay straight within a face. "Pole at" puts a vertex or the middle of a face at the North Pole.
-- **Azimuthal:** Stereographic, Lambert equal-area, Azimuthal equidistant, Orthographic. "Double hemisphere" shows the two halves of the globe side by side; otherwise "Radius" sets how far from the center the map reaches.
+- **Azimuthal:** Stereographic, Lambert equal-area, Azimuthal equidistant, Orthographic, and Nicolosi globular, which is not azimuthal but is also a disc around its center. "Double hemisphere" shows the two halves of the globe side by side; otherwise "Radius" sets how far from the center the map reaches. Orthographic and Nicolosi always show one hemisphere.
 
 Center latitude, Center longitude and Spin turn the globe before projecting it. "Center on globe view" uses the globe's current position. "Reset orientation" goes back to 0, 0, 0.
 

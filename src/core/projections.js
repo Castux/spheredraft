@@ -2,6 +2,20 @@
  * fwd, inv, bounds, outline, folds and the clippable pieces. See docs/architecture.md. */
 import { DEG, JITTER, PI, RAD, angle, dot, lerpN, matMul, matVec, norm, orient } from './vector.js';
 import { SIN60, inv3, solid } from './solids.js';
+import {
+  HEALPIX_BENDS,
+  HEALPIX_CUTS,
+  PEIRCE_BENDS,
+  PEIRCE_CUTS,
+  healpix,
+  healpixInv,
+  cutPiece,
+  nicolosi,
+  nicolosiInv,
+  peirce,
+  peirceInv,
+} from './lunes.js';
+import { joinOutline } from './rings2d.js';
 
 export const PROJ = {
   equirect: { n: 'Equirectangular', g: 'World maps', t: 'cyl' },
@@ -9,6 +23,8 @@ export const PROJ = {
   mollweide: { n: 'Mollweide', g: 'World maps', t: 'cyl' },
   robinson: { n: 'Robinson', g: 'World maps', t: 'cyl' },
   equalearth: { n: 'Equal Earth', g: 'World maps', t: 'cyl' },
+  healpix: { n: 'HEALPix', g: 'World maps', t: 'lune' },
+  peirce: { n: 'Peirce quincuncial', g: 'World maps', t: 'lune' },
   ico: { n: 'Icosahedron', g: 'Polyhedra', t: 'poly' },
   octa: { n: 'Octahedron', g: 'Polyhedra', t: 'poly' },
   octabutterfly: { n: 'Octahedron butterfly', g: 'Polyhedra', t: 'poly' },
@@ -18,6 +34,7 @@ export const PROJ = {
   laea: { n: 'Lambert equal-area', g: 'Azimuthal', t: 'azi', r: 180, max: 180 },
   aeqd: { n: 'Azimuthal equidistant', g: 'Azimuthal', t: 'azi', r: 180, max: 180 },
   ortho: { n: 'Orthographic', g: 'Azimuthal', t: 'azi', r: 90, max: 90 },
+  nicolosi: { n: 'Nicolosi globular', g: 'Azimuthal', t: 'azi', r: 90, max: 90 },
 };
 const RX = [
   1, 0.9986, 0.9954, 0.99, 0.9822, 0.973, 0.96, 0.9427, 0.9216, 0.8962, 0.8679, 0.835, 0.7986, 0.7597, 0.7186,
@@ -112,7 +129,20 @@ function invTable(id) {
   }
   return (invTables[id] = { S, K, Y, n });
 }
-const key2 = (p) => Math.round(p[0] * 1e5) + ',' + Math.round(p[1] * 1e5);
+function boundsOf(polys) {
+  let x0 = 1e9;
+  let y0 = 1e9;
+  let x1 = -1e9;
+  let y1 = -1e9;
+  for (const q of polys)
+    for (const p of q) {
+      x0 = Math.min(x0, p[0]);
+      y0 = Math.min(y0, p[1]);
+      x1 = Math.max(x1, p[0]);
+      y1 = Math.max(y1, p[1]);
+    }
+  return [x0, y0, x1, y1];
+}
 
 /* cfg: {id, lon, lat, spin, pole, radius, double} */
 export function makeProj(cfg) {
@@ -193,12 +223,13 @@ export function makeProj(cfg) {
        the antipode and turned about the local vertical, so the discs touch at a true
        shared point and both keep the same "up". */
     const two = !!cfg.double;
-    const [rf, ri] = AZI[id];
+    const glob = id === 'nicolosi';
+    const [rf, ri] = AZI[id] || [];
     const th = two
       ? PI / 2
       : Math.min(id === 'ortho' ? 89.999 : 179.9, Math.min(def.max, cfg.radius || def.r)) * RAD;
     const ct = two ? 0 : Math.cos(th);
-    const rm = rf(th);
+    const rm = glob ? PI / 2 : rf(th);
     const bp = [];
     for (let i = 0; i < 360; i++) bp.push(i * RAD);
     const az = (v) => {
@@ -209,6 +240,10 @@ export function makeProj(cfg) {
       const flip = g > 0 ? (v) => v : (v) => [-v[0], -v[1], v[2]];
       const fwd = (w) => {
         const v = flip(w);
+        if (glob) {
+          const p = nicolosi(Math.atan2(v[1], v[0]), Math.atan2(v[2], Math.hypot(v[0], v[1])));
+          return [ox + p[0], p[1]];
+        }
         const h = Math.hypot(v[1], v[2]);
         if (h < 1e-15) return [ox, 0];
         const r = rf(Math.atan2(h, v[0])) / h;
@@ -218,6 +253,11 @@ export function makeProj(cfg) {
         x -= ox;
         const r = Math.hypot(x, y);
         if (r > rm) return null;
+        if (glob) {
+          const [lo, la] = nicolosiInv(x, y);
+          const c = Math.cos(la);
+          return flip([c * Math.cos(lo), c * Math.sin(lo), Math.sin(la)]);
+        }
         if (r < 1e-12) return flip([1, 0, 0]);
         const c = ri(r);
         const s = Math.sin(c) / r;
@@ -284,38 +324,29 @@ export function makeProj(cfg) {
     if (!two) P.inside = (v) => v[0] >= ct;
     P.outline = P.pieces.map((pc) => bp.map(pc.bpt));
     P.bounds = two ? [-2 * rm, -rm, 2 * rm, rm] : [-rm, -rm, rm, rm];
+  } else if (def.t === 'lune') {
+    /* Drawn in four lunes between half meridians: around the poles for HEALPix, around the centre
+       for Peirce. One piece, cut only where the map's outline runs between the lunes. */
+    const L =
+      id === 'healpix'
+        ? cutPiece([0, 0, -1], [1, 0, 0], [0, 1, 0], 4, -PI, healpix, HEALPIX_BENDS, HEALPIX_CUTS)
+        : cutPiece([1, 0, 0], [0, 1, 0], [0, 0, 1], 4, -PI / 4, peirce, PEIRCE_BENDS, PEIRCE_CUTS);
+    P.pieces = L.pieces;
+    P.fwd = L.fwd;
+    P.inv = id === 'healpix' ? healpixInv : peirceInv;
+    P.outline = L.outline;
+    P.bounds = boundsOf(L.polys);
   } else {
     const F = solid(id, cfg.pole);
-    let x0 = 1e9;
-    let y0 = 1e9;
-    let x1 = -1e9;
-    let y1 = -1e9;
-    for (const f of F)
-      for (const p of f.p) {
-        x0 = Math.min(x0, p[0]);
-        y0 = Math.min(y0, p[1]);
-        x1 = Math.max(x1, p[0]);
-        y1 = Math.max(y1, p[1]);
-      }
+    const [x0, y0, x1, y1] = boundsOf(F.map((f) => f.p));
     const ox = (x0 + x1) / 2;
     const oy = (y0 + y1) / 2;
     P.bounds = [x0 - ox, y0 - oy, x1 - ox, y1 - oy];
-    const edges = new Map();
     P.pieces = F.map((f) => {
       const [A, B, C] = f.v;
       const q = f.p.map((p) => [p[0] - ox, p[1] - oy]);
       const M = inv3(A, B, C);
       const c = norm([A[0] + B[0] + C[0], A[1] + B[1] + C[1], A[2] + B[2] + C[2]]);
-      for (let i = 0; i < 3; i++) {
-        const a = q[i];
-        const b = q[(i + 1) % 3];
-        const ka = key2(a);
-        const kb = key2(b);
-        if (edges.has(kb + '|' + ka)) {
-          P.folds.push([a, b]);
-          edges.delete(kb + '|' + ka);
-        } else edges.set(ka + '|' + kb, [a, b]);
-      }
       const flat = (w) => {
         const s = w[0] + w[1] + w[2];
         return [
@@ -393,23 +424,9 @@ export function makeProj(cfg) {
       };
       return pc;
     });
-    P.outline = [];
-    const st = new Map();
-    for (const [k, e] of edges) {
-      const s = k.split('|')[0];
-      st.has(s) ? st.get(s).push(e) : st.set(s, [e]);
-    }
-    for (const l of st.values())
-      while (l.length) {
-        const loop = [];
-        let e = l.pop();
-        while (e) {
-          loop.push(e[0]);
-          const n = st.get(key2(e[1]));
-          e = n && n.pop();
-        }
-        P.outline.push(loop);
-      }
+    const J = joinOutline(P.pieces.map((pc) => pc.q));
+    P.outline = J.outline;
+    P.folds = J.shared;
     P.fwd = (v) => {
       let b = P.pieces[0];
       let d = -2;

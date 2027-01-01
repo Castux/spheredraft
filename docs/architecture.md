@@ -32,7 +32,7 @@ Short names used throughout: `v` a unit vector, `P` a projection, `T` a plane-to
    - `R`, `R0`: world to local matrices. `R` includes a tiny rotation (3e-7 rad), explained below. `R0` does not.
    - `fwd(v)`, `inv(x, y)`: local vector to plane and back. `inv` returns `null` outside the map.
    - `bounds`, `outline`, `folds`: for fitting, clipping and drawing the frame.
-   - `pieces`: the parts between cuts. One for world maps (cut at the antimeridian), one or two discs for azimuthal maps, one per face for polyhedra.
+   - `pieces`: the parts between cuts. One for world maps (cut at the antimeridian), one or two discs for azimuthal maps and Nicolosi, one per face for polyhedra, one cut along half meridians for HEALPix and Peirce quincuncial.
 2. `strokePath()` and `fillPath()` in `core/clip.js` clip arcs and rings to each piece and return plane polylines.
 3. `layerItems()` and `gridItems()` in `app/scene.js` turn the document into a display list.
 4. `paintMap()` draws that list to a canvas. `svgText()` in `app/export.js` writes the same list as SVG.
@@ -86,6 +86,8 @@ SVG files are untrusted. They are laid out in a sandboxed frame with scripts and
 ## Recipes
 
 **Add a world map projection:** add it to `PROJ` and `CYL` in `core/projections.js`. `CYL[id]` takes a latitude in radians and returns `[xScale, y]`, where x is longitude times `xScale`. The inverse is built automatically. Poles must be at a finite height.
+
+**Add an interrupted world map** whose cuts are half meridians around some axis: see `cutPiece()` in `core/lunes.js`, which HEALPix (around the poles) and Peirce quincuncial (around the center) use. The formula is given per lune, and must map each lune's border to straight segments. The map is still one piece, cut only along the listed half meridians, so shapes stay whole wherever the lunes join.
 
 **Add an azimuthal projection:** add it to `PROJ` and `AZI`, as a pair of functions: radius from angle, and angle from radius.
 

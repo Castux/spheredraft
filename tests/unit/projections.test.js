@@ -90,7 +90,7 @@ test('strokes stay inside the map and never jump across a cut', () => {
       for (const line of strokePath(P, pts, true, 1e-3)) {
         for (const [x, y] of line.pts)
           assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${name(c)}: ${x}, ${y} is outside`);
-        if (P.type !== 'cyl') continue;
+        if (P.type !== 'cyl' && P.type !== 'lune') continue;
         for (let j = 1; j < line.pts.length; j++)
           assert.ok(Math.abs(line.pts[j][0] - line.pts[j - 1][0]) < 2.2, `${name(c)}: jump`);
       }
@@ -194,5 +194,60 @@ test('a local map is the same shape wherever it is placed, even on a pole', () =
   for (const p of [fromLL(25, 0), fromLL(0, 16), fromLL(180, 0)]) {
     S(p, o);
     assert.equal(o[3], 0);
+  }
+});
+
+/* Images of small steps east and north, scaled by the length of the step on the sphere */
+const steps = (P, lon, lat) => {
+  const h = 1e-5;
+  const p = P.fwd(fromLL(lon, lat));
+  const d = (q, k) => [(q[0] - p[0]) / k, (q[1] - p[1]) / k];
+  const k = (h * Math.PI) / 180;
+  return [
+    d(P.fwd(fromLL(lon + h, lat)), k * Math.cos((lat * Math.PI) / 180)),
+    d(P.fwd(fromLL(lon, lat + h)), k),
+  ];
+};
+
+test('HEALPix keeps areas, and Peirce quincuncial keeps angles', () => {
+  const H = makeProj({ id: 'healpix' });
+  const C = makeProj({ id: 'peirce', lat: 90 });
+  const rnd = random();
+  for (let i = 0; i < 300; i++) {
+    const lon = -179 + 358 * rnd.next();
+    const lat = -85 + 170 * rnd.next();
+    // HEALPix: the map's area is 3π²/2 for the sphere's 4π, so every area grows by 3π/8
+    const [e, n] = steps(H, lon, lat);
+    assert.ok(Math.abs(e[0] * n[1] - e[1] * n[0] - (3 * Math.PI) / 8) < 1e-3, `healpix ${lon} ${lat}`);
+    // Peirce: east and north steps stay the same length and at right angles
+    const [a, b] = steps(C, lon, lat);
+    const la = Math.hypot(...a);
+    const lb = Math.hypot(...b);
+    assert.ok(
+      Math.abs(la / lb - 1) < 1e-3 && Math.abs(a[0] * b[0] + a[1] * b[1]) / (la * lb) < 1e-3,
+      `peirce ${lon} ${lat}`,
+    );
+    assert.ok(a[0] * b[1] - a[1] * b[0] > 0, 'peirce is not mirrored');
+  }
+  // the whole world fills a square
+  const [x0, y0, x1, y1] = C.bounds;
+  assert.ok(Math.abs(x1 - x0 - (y1 - y0)) < 1e-9);
+});
+
+test('Nicolosi spaces the equator, the central meridian and the rim evenly', () => {
+  const P = makeProj({ id: 'nicolosi' });
+  const q = Math.PI / 2;
+  for (const d of [10, 35, 60, 89]) {
+    const t = (d * Math.PI) / 180;
+    const close = (p, x, y) => Math.abs(p[0] - x) < 1e-9 && Math.abs(p[1] - y) < 1e-9;
+    assert.ok(close(P.fwd(fromLL(d, 0)), t, 0));
+    assert.ok(close(P.fwd(fromLL(0, d)), 0, t));
+    assert.ok(close(P.fwd(fromLL(-90, d)), -q * Math.cos(t), q * Math.sin(t)));
+    // meridians are circle arcs through both poles
+    const c = (t * t - q * q) / (2 * t);
+    for (const lat of [-70, -20, 30, 80]) {
+      const [x, y] = P.fwd(fromLL(d, lat));
+      assert.ok(Math.abs(Math.hypot(x - c, y) - (t - c)) < 1e-9, `meridian ${d} at ${lat}`);
+    }
   }
 });

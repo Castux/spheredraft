@@ -127,7 +127,7 @@ export function importDialog(S, name) {
             }),
           ),
         );
-      if (d.t === 'azi' && o.cfg.id !== 'ortho' && !o.cfg.double)
+      if (d.t === 'azi' && d.max > 90 && !o.cfg.double)
         F.append(row('Radius (degrees)', num(o.cfg, 'radius', 5, d.max)));
     }
     F.append(
