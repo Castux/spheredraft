@@ -60,7 +60,7 @@ The bottom right corner shows the latitude and longitude under the pointer.
 
 | Tool              | Key | Use                                                                                                                             |
 | ----------------- | --- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Select and move   | V   | Select, move, scale and rotate shapes and points. See Editing                                                                   |
+| Select and move   | V   | Select, move, scale, stretch and rotate shapes and points. See Editing                                                          |
 | Insert point      | I   | Click an edge to add a point on it                                                                                              |
 | Delete            | X   | Click a point of the selected shape to remove it, or click any object to delete it                                              |
 | Polyline          | L   | Click to add points. Click the last point again, or press Enter, to finish                                                      |
@@ -105,7 +105,7 @@ With the Measure tool (M), click two points on the globe. A bar above the globe 
 
 A measure is not part of the map: it is not saved, exported or undone.
 
-For shapes, select them: the panel shows the length of polylines, and the perimeter and area of polygons, in total when several are selected. A polygon with "Fill the larger side" on counts the larger side.
+For shapes, select them: the panel shows the length of polylines, and the perimeter and area of polygons, circles and ellipses, in total when several are selected. A polygon with "Fill the larger side" on counts the larger side.
 
 ## Editing
 
@@ -129,7 +129,7 @@ For shapes, select them: the panel shows the length of polylines, and the perime
 - Drag a point to move it. Dropped on another point with "share points" on, the two become one shared point. Dropped on an edge, it is added to that edge.
 - Drag the small handle in the middle of a long edge, or double-click an edge of a selected shape, to add a point there.
 - Delete or Backspace removes the selected points, or the selected shapes when no point is selected.
-- For a point of interest or a single selected point, the panel shows its latitude and longitude for exact values.
+- For a point of interest, a circle's center or a single selected point, the panel shows its latitude and longitude for exact values.
 
 ### The selection panel
 
@@ -137,7 +137,9 @@ When shapes are selected, the Layers tab shows:
 
 - **Measures:** length, or perimeter and area. See Measuring.
 - **Name:** the name of a single selected shape, shown on the map for points of interest.
+- **Radius, Second radius, Rotation, Segments, Convert to polygon:** for a circle or ellipse. See Circles.
 - **Fill the larger side:** for polygons. See The inside of a polygon.
+- **Scale by, Stretch, Rotate by:** exact transforms, for several shapes or a circle. See Moving, scaling and rotating.
 - **On layer:** moves the selection to another layer, where it takes that layer's style.
 - **To front, To back:** order within the layer.
 - **Duplicate:** a copy, slightly offset (also Ctrl+D).
@@ -171,7 +173,7 @@ Click a layer to make it active. Add layer and Delete layer act on the active la
 
 Below, the style of the active layer, in two groups. A layer shows only the groups for what it holds, and an empty layer shows both.
 
-- **Polylines and polygons:** line on or off, color, width, opacity, dash, line ends, corners; fill on or off, color, opacity and pattern (solid, hatch, crosshatch, dots).
+- **Lines and shapes**, for polylines, polygons and circles: line on or off, color, width, opacity, dash, line ends, corners; fill on or off, color, opacity and pattern (solid, hatch, crosshatch, dots).
 - **Points and labels:** show the point, its marker, size and color; show the name, its font, size, color, bold, italic, letter spacing; a halo around both, in its own color, to keep them readable over other shapes.
 
 ## The Map tab

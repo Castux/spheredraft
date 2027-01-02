@@ -77,9 +77,13 @@ A polygon splits along a path whose ends are points of its border: two selected 
 
 Rings are oriented with the inside on the left before merging or splitting, so polygons that cover the larger side of the sphere work too. A result's `invert` is set from its area.
 
-## Import
+## Circles and ellipses
 
-Circles are the one shape whose outline is not made of great-circle arcs. They are stored as a center and a radius, and `circleRing()` in `core/arcs.js` turns them into a ring of 256 short arcs wherever they are drawn, so the projection and clipping code never sees a curve. Picking and measures use the exact center and radius. Merge, split, snapping and shared points ignore circles' outlines.
+Circles are the one shape whose outline is not made of great-circle arcs. A circle is stored as a center and a `radius`, in degrees; an ellipse adds `radius2` and `rotation`. Both are measured from the center along the sphere (see `docs/file-format.md`). `ellipseRing()` in `core/arcs.js` turns either into a ring of 256 short arcs wherever it is drawn, so the projection and clipping code never sees a curve. A round circle is picked and measured exactly from its center and radius; an ellipse is picked on its ring, and measured on a finer ring of 2048 arcs. Merge, split, snapping and shared points ignore their outlines.
+
+When the selection moves, scales or stretches, `moveCircles()` in `app/transform.js` works out the new radii and rotation from where the ellipse's axes went.
+
+## Import
 
 SVG and GeoJSON both become the same flat shapes (`app/import-svg.js`, `geoShapes()`), then `placeShapes()` puts them on the sphere. Straight segments are subdivided until they match the great circles closely enough.
 

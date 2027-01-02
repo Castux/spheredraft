@@ -16,7 +16,7 @@ export const TOOLS = {
   select: [
     'Select and move',
     'V',
-    'Click to select, drag to move. Shift-click adds, Shift-drag boxes. Drag a midpoint to insert a point. Use the outer handles to scale and rotate. Drag empty space to rotate.',
+    'Click to select, drag to move. Shift-click adds, Shift-drag boxes. Drag a midpoint to insert a point. Use the outer handles to scale, stretch and rotate. Drag empty space to rotate.',
   ],
   insert: ['Insert point', 'I', 'Click an edge to add a point on it.'],
   erase: [

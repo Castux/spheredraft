@@ -1,12 +1,12 @@
 # Handover
 
-State of the project on 2026-12-30, version 0.5.0.
+State of the project on 2027-01-02: version 0.7.0, plus the unreleased changes listed in the changelog.
 
 ## Where it stands
 
 Everything in the README works. The tool began as a single generated HTML file. This repository is that file split into modules, with the behavior kept and one bug fixed (see the changelog).
 
-**Tested automatically:** projection round trips, polygon filling across every map cut, nets, grid counts, SVG path parsing, and in Chromium: drawing, shared borders, transforms, clipboard, imports, exports, saving, opening and autosave.
+**Tested automatically:** projection round trips, polygon filling across every map cut, nets, grid counts, SVG path parsing, and in Chromium: drawing, shared borders, circles and ellipses, transforms, clipboard, imports, exports, saving, opening and autosave.
 
 **Not tested:**
 

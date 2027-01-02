@@ -8,6 +8,7 @@
 - "Convert to polygon" turns a circle or ellipse into a polygon with a chosen number of points.
 - A click beside the globe clears the selection, as a click on empty space on it does.
 - Fixed: dragging a circle by its outline put its center under the pointer. It now keeps its offset, as other shapes do.
+- Fixed: clicking an italic label sometimes missed it, because it was measured as upright text.
 
 - Three more projections: HEALPix (equal-area, with cut polar caps), Peirce quincuncial (conformal, in a square) and Nicolosi globular (a hemisphere, or two side by side). They work everywhere projections do: the flat map, PNG and SVG exports, background images and importing maps drawn in them.
 - Circles (C): click a center, then a radius. For ranges, zones and distances: the radius shows in the unit of the sphere radius, the center can be shared with a place, and the perimeter and area are exact. A round handle changes the radius. Circles are their own kind of shape and do not merge or split with polygons.
