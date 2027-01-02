@@ -4,6 +4,9 @@
 export const PI = Math.PI;
 export const RAD = PI / 180;
 export const DEG = 180 / PI;
+export const round9 = (x) => Math.round(x * 1e9) / 1e9; // drops float noise before saving
+export const wrap180 = (x) => ((((x + 180) % 360) + 360) % 360) - 180; // degrees into [-180, 180)
+export const wrap90 = (x) => ((((x + 90) % 180) + 180) % 180) - 90; // degrees into [-90, 90): an ellipse turned half a turn is the same
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a, b) => [
   a[1] * b[2] - a[2] * b[1],

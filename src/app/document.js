@@ -1,6 +1,6 @@
 /* The document model: defaults, lookups and point access.
    Styles belong to layers: every object on a layer looks the same. */
-import { RAD, norm } from '../core/vector.js';
+import { RAD, clamp, dot, norm } from '../core/vector.js';
 import { ellipseRing } from '../core/arcs.js';
 import { state } from './state.js';
 import { uid } from './dom.js';
@@ -64,6 +64,32 @@ export const OUT = {
   margin: 0,
   transparent: true,
 };
+export const IMAGE = {
+  name: 'Image',
+  id: 'equirect',
+  lon: 0,
+  lat: 0,
+  spin: 0,
+  pole: 'vertex',
+  radius: 90,
+  double: false,
+  part: false,
+  west: -10,
+  east: 30,
+  south: 30,
+  north: 60,
+  width: 30,
+  aspect: true,
+  opacity: 1,
+  visible: true,
+  embed: true,
+};
+// allowed values of the option fields, for loading and for the panel
+export const CAPS = ['round', 'butt', 'square'];
+export const JOINS = ['round', 'miter', 'bevel'];
+export const PATTERNS = ['solid', 'hatch', 'cross', 'dots'];
+export const GRIDS = ['none', 'hex', 'hexflat', 'tri', 'square'];
+export const GRID_SOLIDS = ['match', 'ico', 'octa', 'tetra'];
 export const layer = (name, style) => ({
   id: uid('L'),
   name,
@@ -109,6 +135,19 @@ export const radiiOf = (o) => [o.radius * RAD, (o.radius2 ?? o.radius) * RAD, (o
 export const isEllipse = (o) => isCircle(o) && o.radius2 != null && o.radius2 !== o.radius;
 /* A circle's outline, as world vectors */
 export const circleOf = (o) => ellipseRing(getPoint(o.pts[0]), ...radiiOf(o));
+/* Limits of a circle's radius, in degrees, and the nearest allowed radius */
+export const RADIUS_MAX = 179.9;
+export const RADIUS_MIN = 1e-4;
+export const clampRadius = (deg) => clamp(deg, RADIUS_MIN, RADIUS_MAX);
+/* A line's or polygon's edges, as [a, b] pairs of point ids */
+export const edgesOf = (o) => {
+  const e = [];
+  for (let i = 0; i + 1 < o.pts.length; i++) e.push([o.pts[i], o.pts[i + 1]]);
+  if (isPoly(o)) e.push([o.pts[o.pts.length - 1], o.pts[0]]);
+  return e;
+};
+/* Exactly opposite points have no great circle between them, so no edge may join them */
+export const antipodal = (a, b) => dot(a, b) < -0.999998;
 export function* editable() {
   for (const l of state.doc.layers) if (l.visible && !l.locked) for (const o of l.objects) yield [o, l];
 }

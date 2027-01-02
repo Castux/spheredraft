@@ -4,24 +4,28 @@ import { circleArea, circleLength, ellipseRing, leftArea, pathLength, ringArea }
 import { RAD } from '../core/vector.js';
 import { state } from './state.js';
 import { $, toast } from './dom.js';
-import { getPoint, isCircle, isEllipse, isPoly, radiiOf } from './document.js';
+import { antipodal, getPoint, isCircle, isEllipse, isPoly, radiiOf } from './document.js';
 import { dirtyGlobe } from './views.js';
-import { antipodal, dpx, snapTo } from './picking.js';
+import { dpx, snapTo } from './picking.js';
 
 const fmt = (x) =>
   x >= 1000
     ? Math.round(x).toLocaleString()
     : Number(x.toPrecision(4)).toLocaleString(undefined, { maximumFractionDigits: 6 });
 export const fmtLength = (a) => fmt(a * state.doc.sphereRadius);
-export const fmtArea = (a) => fmt(a * state.doc.sphereRadius ** 2);
+const fmtArea = (a) => fmt(a * state.doc.sphereRadius ** 2);
 
 /* Text for selected objects: the length of lines, the perimeter and area of polygons and circles */
 export function measureText(O) {
   const lines = O.filter((o) => o.type === 'line');
   const polys = O.filter((o) => isPoly(o) || isCircle(o));
   if (!lines.length && !polys.length) return '';
-  // an ellipse has no short formula: an outline of 2048 arcs is within a millionth
-  const fine = (o) => ellipseRing(getPoint(o.pts[0]), ...radiiOf(o), 2048);
+  // an ellipse has no short formula: an outline of 2048 arcs is within a millionth. Built once per object.
+  const rings = new Map();
+  const fine = (o) => {
+    if (!rings.has(o)) rings.set(o, ellipseRing(getPoint(o.pts[0]), ...radiiOf(o), 2048));
+    return rings.get(o);
+  };
   const len = (o) =>
     isEllipse(o)
       ? pathLength(fine(o), true)

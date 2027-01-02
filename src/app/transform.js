@@ -1,34 +1,28 @@
 /* Scale, stretch and rotate the selection on the sphere, around its center. */
-import { DEG, PI, RAD, angle, dot, matVec, norm, rotAxis } from '../core/vector.js';
+import { DEG, PI, RAD, angle, dot, matVec, norm, rotAxis, wrap90 } from '../core/vector.js';
 import { ellipseAxes, offsetAt, tangentFrame, travel } from '../core/arcs.js';
-import { strokePath } from '../core/clip.js';
 import { sel, state, vsel } from './state.js';
-import { css, toast } from './dom.js';
-import { getPoint, isCircle, isEllipse, layerOf, objOf, radiiOf } from './document.js';
+import { toast } from './dom.js';
+import { RADIUS_MAX, getPoint, isCircle, isEllipse, layerOf, objOf, radiiOf } from './document.js';
 import { commit, restore } from './history.js';
-import { tracePath } from './scene.js';
-import { globeCtx, toScr } from './views.js';
+import { toScr } from './views.js';
 import { anyAnti } from './editing.js';
 import { panel } from './panel.js';
 
+/* The object's layer exists, is unlocked and visible: the transform may move it */
+const movable = (id) => {
+  const l = layerOf(id);
+  return !!l && !l.locked && l.visible;
+};
 export function xfIds() {
   const s = new Set();
   if (vsel.size > 1) for (const p of vsel) s.add(p);
-  else
-    for (const id of sel) {
-      const l = layerOf(id);
-      if (l && !l.locked && l.visible) for (const p of objOf(id).pts) s.add(p);
-    }
+  else for (const id of sel) if (movable(id)) for (const p of objOf(id).pts) s.add(p);
   return s;
 }
 /* Selected circles that the transform handles act on */
 const selCircles = () =>
-  vsel.size > 1
-    ? []
-    : [...sel].map(objOf).filter((o) => {
-        const l = o && isCircle(o) && layerOf(o.id);
-        return l && !l.locked && l.visible;
-      });
+  vsel.size > 1 ? [] : [...sel].map(objOf).filter((o) => o && isCircle(o) && movable(o.id));
 export function xfInfo() {
   // pivot, ring radius and handle positions for the selection
   const ids = xfIds();
@@ -47,11 +41,13 @@ export function xfInfo() {
   if (r < 1e-9) return null;
   const R = Math.min(r + 22 / state.globeView.T.s, 1.3);
   const [e, n] = tangentFrame(c);
-  const at = (t) => {
-    const k = Math.sin(R);
-    const x = Math.cos(R);
-    return norm([0, 1, 2].map((i) => c[i] * x + k * (e[i] * Math.cos(t) + n[i] * Math.sin(t))));
-  };
+  // the point R radians from the pivot, in the direction t counterclockwise from east
+  const at = (t) =>
+    travel(
+      c,
+      [0, 1, 2].map((i) => e[i] * Math.cos(t) + n[i] * Math.sin(t)),
+      R,
+    );
   return { ids, c, e, n, R, at, rot: at(PI / 2), scl: at(-PI / 4), sx: at(0), sy: at(-PI / 2) };
 }
 /* v, stretched by kx east-west and ky north-south of the pivot, then turned by t: distances and
@@ -84,26 +80,31 @@ export function circlesOf(ids) {
       if (isCircle(o) && ids.has(o.pts[0]) && (scaled.has(o) || isEllipse(o))) {
         const c = getPoint(o.pts[0]);
         const [rx, ry, rot] = radiiOf(o);
-        out.push({ o, c, rx, ry, axes: ellipseAxes(c, rot), scale: scaled.has(o) });
+        out.push({ o, c, rx, ry, axes: ellipseAxes(c, rot), scale: scaled.has(o), ell: isEllipse(o) });
       }
   return out;
 }
 /* After the points moved by f (from where they were): new radii and rotation for those circles.
-   k: the scale, when it is the same in every direction; null for a stretch. */
+   k: the scale, when it is the same in every direction; null for a stretch. The list comes from
+   circlesOf before the gesture, so each entry remembers whether the circle was an ellipse then:
+   a stretch that passes through round must still come back to an ellipse. */
 export function moveCircles(list, f, k) {
   const h = 1e-6;
   for (const s of list) {
     const o = s.o;
-    if (!isEllipse(o) && (!s.scale || k === 1)) continue; // a round circle that only moved
+    if (!s.ell && (!s.scale || k === 1)) continue; // a round circle that only moved
     const c = getPoint(o.pts[0]);
     const F = tangentFrame(c);
     // where each axis goes, as [east, north] per radian
     const [A, B] = s.axes.map((d) => offsetAt(c, f(travel(s.c, d, h)), F).map((x) => x / h));
     const keep = (a, b, t) => {
-      o.radius = Math.min(179.9, a * DEG);
-      if (isEllipse(o) || Math.abs(a - b) > 1e-9) {
-        o.radius2 = Math.min(179.9, b * DEG);
-        o.rotation = Number(((((t * DEG + 90) % 180) + 180) % 180) - 90);
+      o.radius = Math.min(RADIUS_MAX, a * DEG);
+      if (Math.abs(a - b) > 1e-9) {
+        o.radius2 = Math.min(RADIUS_MAX, b * DEG);
+        o.rotation = wrap90(t * DEG);
+      } else {
+        delete o.radius2;
+        delete o.rotation;
       }
     };
     if (!s.scale || k) {
@@ -128,7 +129,8 @@ export function moveCircles(list, f, k) {
   }
 }
 export const xfAz = (X, v) => Math.atan2(dot(v, X.n), dot(v, X.e));
-function dropLocked(ids) {
+/* Removes the points that a locked layer uses from the Set ids, and says so once */
+export function dropLocked(ids) {
   let hit = false;
   for (const l of state.doc.layers)
     if (l.locked) for (const o of l.objects) for (const p of o.pts) if (ids.delete(p)) hit = true;
@@ -151,95 +153,6 @@ export function transformSel(k, deg, kx = 1, ky = 1) {
   }
   commit();
   panel();
-}
-export function drawXf() {
-  const X = xfInfo();
-  if (!X) return;
-  const M = css('--accent');
-  const ring = [];
-  for (let i = 0; i < 48; i++) ring.push(matVec(state.globeView.P.R, X.at((i * PI) / 24)));
-  tracePath(
-    globeCtx,
-    strokePath(state.globeView.P, ring, true, 0.5 / state.globeView.T.s),
-    state.globeView.T,
-  );
-  globeCtx.strokeStyle = M;
-  globeCtx.globalAlpha = 0.45;
-  globeCtx.lineWidth = 1;
-  globeCtx.setLineDash([3, 4]);
-  globeCtx.stroke();
-  globeCtx.setLineDash([]);
-  globeCtx.globalAlpha = 1;
-  const c = toScr(X.c);
-  const a = toScr(X.rot);
-  const b = toScr(X.scl);
-  globeCtx.fillStyle = css('--panel');
-  globeCtx.lineWidth = 1.6;
-  if (c) {
-    globeCtx.beginPath();
-    globeCtx.moveTo(c[0] - 5, c[1]);
-    globeCtx.lineTo(c[0] + 5, c[1]);
-    globeCtx.moveTo(c[0], c[1] - 5);
-    globeCtx.lineTo(c[0], c[1] + 5);
-    globeCtx.stroke();
-  }
-  if (a) {
-    globeCtx.beginPath();
-    globeCtx.arc(a[0], a[1], 9, 0, 7);
-    globeCtx.fill();
-    globeCtx.stroke();
-    globeCtx.beginPath();
-    globeCtx.arc(a[0], a[1], 4.2, -2.6, 1.6);
-    globeCtx.stroke();
-    globeCtx.beginPath();
-    globeCtx.moveTo(a[0] - 3.5, a[1] + 2.2);
-    globeCtx.lineTo(a[0] + 0.2, a[1] + 4.2);
-    globeCtx.lineTo(a[0] - 2.4, a[1] + 7);
-    globeCtx.stroke();
-  }
-  if (b) {
-    globeCtx.beginPath();
-    globeCtx.rect(b[0] - 8, b[1] - 8, 16, 16);
-    globeCtx.fill();
-    globeCtx.stroke();
-    globeCtx.beginPath();
-    globeCtx.moveTo(b[0] - 4, b[1] - 4);
-    globeCtx.lineTo(b[0] + 4, b[1] + 4);
-    globeCtx.moveTo(b[0] - 4, b[1] - 0.5);
-    globeCtx.lineTo(b[0] - 4, b[1] - 4);
-    globeCtx.lineTo(b[0] - 0.5, b[1] - 4);
-    globeCtx.moveTo(b[0] + 4, b[1] + 0.5);
-    globeCtx.lineTo(b[0] + 4, b[1] + 4);
-    globeCtx.lineTo(b[0] + 0.5, b[1] + 4);
-    globeCtx.stroke();
-  }
-  // stretch handles: a double arrow pointing away from the pivot
-  for (const k of ['sx', 'sy']) {
-    const p = toScr(X[k]);
-    if (!p || !c) continue;
-    const l = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1;
-    const dx = (p[0] - c[0]) / l;
-    const dy = (p[1] - c[1]) / l;
-    globeCtx.beginPath();
-    globeCtx.moveTo(p[0] + dx * 9, p[1] + dy * 9);
-    globeCtx.lineTo(p[0] - dy * 6, p[1] + dx * 6);
-    globeCtx.lineTo(p[0] - dx * 9, p[1] - dy * 9);
-    globeCtx.lineTo(p[0] + dy * 6, p[1] - dx * 6);
-    globeCtx.closePath();
-    globeCtx.fill();
-    globeCtx.stroke();
-    globeCtx.beginPath();
-    for (const g of [1, -1]) {
-      const tx = p[0] + g * dx * 5;
-      const ty = p[1] + g * dy * 5;
-      globeCtx.moveTo(p[0] - g * dx * 1, p[1] - g * dy * 1);
-      globeCtx.lineTo(tx, ty);
-      globeCtx.moveTo(tx - g * dx * 2.5 - dy * 2.5, ty - g * dy * 2.5 + dx * 2.5);
-      globeCtx.lineTo(tx, ty);
-      globeCtx.lineTo(tx - g * dx * 2.5 + dy * 2.5, ty - g * dy * 2.5 - dx * 2.5);
-    }
-    globeCtx.stroke();
-  }
 }
 export function pickXf(x, y) {
   const X = xfInfo();

@@ -1,14 +1,27 @@
 /* JSON save and load, validation, and autosave in IndexedDB. */
-import { clamp, norm } from '../core/vector.js';
+import { clamp, norm, round9 } from '../core/vector.js';
 import { PROJ } from '../core/projections.js';
 import { sel, state, vsel } from './state.js';
 import { $, toast, uid } from './dom.js';
-import { OUT, STYLE, imgSrc, layer, newDoc } from './document.js';
-import { redoStack, round9, setDirty, snapshot, undoStack } from './history.js';
+import {
+  CAPS,
+  GRIDS,
+  GRID_SOLIDS,
+  IMAGE,
+  JOINS,
+  OUT,
+  PATTERNS,
+  STYLE,
+  imgSrc,
+  layer,
+  newDoc,
+} from './document.js';
+import { redoStack, setDirty, snapshot, undoStack } from './history.js';
 import { imageChanged } from './caches.js';
 import { DASH, FONTS, MARK } from './scene.js';
 import { draftBar } from './drawing.js';
-import { PART_PROJ, panel } from './panel.js';
+import { panel } from './panel.js';
+import { PART_PROJ } from './panel-image.js';
 import { download, slug } from './export.js';
 
 export function toJSON() {
@@ -42,9 +55,9 @@ export function parseDoc(text) {
     if (r.dash && !DASH[r.dash]) delete r.dash;
     if (r.marker && !(r.marker in MARK)) delete r.marker;
     if (r.font && !FONTS[r.font]) delete r.font;
-    if (r.cap && !['round', 'butt', 'square'].includes(r.cap)) delete r.cap;
-    if (r.join && !['round', 'miter', 'bevel'].includes(r.join)) delete r.join;
-    if (r.pattern && !['solid', 'hatch', 'cross', 'dots'].includes(r.pattern)) delete r.pattern;
+    if (r.cap && !CAPS.includes(r.cap)) delete r.cap;
+    if (r.join && !JOINS.includes(r.join)) delete r.join;
+    if (r.pattern && !PATTERNS.includes(r.pattern)) delete r.pattern;
     return r;
   };
   N.name = String(d.name || 'Untitled world');
@@ -112,30 +125,10 @@ export function parseDoc(text) {
   O.gratLat = clamp(O.gratLat, 1, 90);
   O.gratLon = clamp(O.gratLon, 1, 180);
   O.radius = clamp(O.radius, 5, 180);
-  if (!['none', 'hex', 'hexflat', 'tri', 'square'].includes(O.grid)) O.grid = 'none';
-  if (!['match', 'ico', 'octa', 'tetra'].includes(O.gridSolid)) O.gridSolid = 'match';
+  if (!GRIDS.includes(O.grid)) O.grid = 'none';
+  if (!GRID_SOLIDS.includes(O.gridSolid)) O.gridSolid = 'match';
   if (d.image) {
-    const D = {
-      name: 'Image',
-      id: 'equirect',
-      lon: 0,
-      lat: 0,
-      spin: 0,
-      pole: 'vertex',
-      radius: 90,
-      double: false,
-      part: false,
-      west: -10,
-      east: 30,
-      south: 30,
-      north: 60,
-      width: 30,
-      aspect: true,
-      opacity: 1,
-      visible: true,
-      embed: true,
-    };
-    const I = { ...D, ...like(d.image, D), ref: uid('i') };
+    const I = { ...IMAGE, ...like(d.image, IMAGE), ref: uid('i') };
     I.south = clamp(I.south, -90, 90);
     I.north = clamp(I.north, -90, 90);
     if (!PROJ[I.id]) I.id = 'equirect';

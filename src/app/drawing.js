@@ -3,10 +3,11 @@ import { DEG, RAD, angle } from '../core/vector.js';
 import { nearestOnArc } from '../core/arcs.js';
 import { sel, snapOpt, state, vsel } from './state.js';
 import { $, toast, uid } from './dom.js';
-import { actLayer, addPoint, getPoint, isPath, isPoly, objOf } from './document.js';
+import { actLayer, addPoint, antipodal, RADIUS_MAX, getPoint, isPath, isPoly, objOf } from './document.js';
+import { placePoint } from './editing.js';
 import { commit, restore } from './history.js';
 import { dirtyAll, dirtyGlobe, globeCanvas } from './views.js';
-import { antipodal, dpx, placePoint, snapTo } from './picking.js';
+import { dpx, snapTo } from './picking.js';
 import { panel } from './panel.js';
 import { fmtLength, measureBar } from './measure.js';
 import { setPlacing } from './image-place.js';
@@ -196,8 +197,8 @@ function clickCircle(s) {
   panel();
 }
 /* Radius in degrees of the circle being drawn, out to v */
-export const circleRadius = (v) =>
-  Math.round(Math.min(179.9, angle(getPoint(state.draft.pts[0]), v) * DEG) * 1e6) / 1e6;
+const circleRadius = (v) =>
+  Math.round(Math.min(RADIUS_MAX, angle(getPoint(state.draft.pts[0]), v) * DEG) * 1e6) / 1e6;
 export function finish() {
   if (!state.draft) return;
   if (state.draft.type === 'circle') return toast('Click on the globe to set the radius.');

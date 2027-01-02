@@ -8,7 +8,8 @@ import { cancelDraft, finish, popDraft, setTool } from './drawing.js';
 import { importText, isSVG } from './import-vector.js';
 import { setZoom } from './pointer-globe.js';
 import { zoomFlat } from './pointer-flat.js';
-import { loadImage, panel } from './panel.js';
+import { panel } from './panel.js';
+import { loadImage } from './panel-image.js';
 import { autosave, canDiscard, loadDoc, openFile, readFile, save } from './files.js';
 import { openHelp } from './help.js';
 

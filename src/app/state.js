@@ -13,7 +13,7 @@ export const state = {
 
   hover: null, // world vector under the pointer, in either view
   cursor: null, // snapped pointer position while drawing: {v, kind?}
-  drag: null, // pointer gesture in progress on the globe
+  drag: null, // pointer gesture in progress on the globe; every field is described in app/pointer-globe.js
   marquee: null, // [x0, y0, x1, y1] of the box selection
   spaceHeld: false,
   globeMoving: false, // true while rotating or zooming: draw faster, coarser

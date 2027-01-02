@@ -7,7 +7,9 @@ index.html        page markup
 src/main.js       startup, and the debug handle
 src/styles.css
 src/core/         geometry. No DOM, no imports from src/app (enforced by lint)
-src/app/          state, drawing, input, panels, files
+src/app/          state, drawing, input, files, and the side panel:
+                    panel.js (shared helpers, tabs), panel-layers.js, panel-map.js, panel-image.js
+                    views.js draws the globe and flat map, overlay.js the editing handles over the globe
 tests/unit/       Node tests for src/core
 tests/e2e/        Playwright tests against the built file
 examples/         sample maps: the Earth from Natural Earth data, and an invented world
@@ -28,7 +30,7 @@ Short names used throughout: `v` a unit vector, `P` a projection, `T` a plane-to
 
 ## From document to pixels
 
-1. `makeProj(cfg)` in `core/projections.js` builds a projection:
+1. `makeProj(cfg)` in `core/projections.js` builds a projection. It sets `R` and `R0`, then one builder per kind (`cylProj`, `aziProj`, `luneProj`, `polyProj`) fills in the rest:
    - `R`, `R0`: world to local matrices. `R` includes a tiny rotation (3e-7 rad), explained below. `R0` does not.
    - `fwd(v)`, `inv(x, y)`: local vector to plane and back. `inv` returns `null` outside the map.
    - `bounds`, `outline`, `folds`: for fitting, clipping and drawing the frame.
@@ -57,7 +59,7 @@ To change the document: modify it, then call `commit()`. That removes unused poi
 
 On startup, `start()` in `main.js` restores the autosaved session, or else loads `examples/earth.json`, which the build includes in the page (about 625 KB of its 740 KB). The browser tests wait for `state.ready`, then start each test from a blank map.
 
-`panel()` rebuilds the side panel from state. Call it when the selection or the shown fields change.
+`panel()` in `app/panel.js` rebuilds the side panel from state, one tab per module (`panel-layers.js`, `panel-map.js`, `panel-image.js`). Call it when the selection or the shown fields change.
 
 ## Styles
 
@@ -71,7 +73,7 @@ Imports keep this rule: each style found in an SVG becomes a layer. Importing in
 
 The union nudges one outline by 2e-9 radians while computing, because points the two shapes share, or that sit exactly on the other's outline, have no clear inside or outside. Crossings within 1e-7 radians of an existing point become that point. A randomized test checks unions point by point.
 
-A polygon splits along a path whose ends are points of its border: two selected points, or a polyline drawn across it, which then becomes the shared border of the two pieces. Merge and split work only within one layer. `app/editing.js` turns the selection into those calls.
+A polygon splits along a path whose ends are points of its border: two selected points, or a polyline drawn across it, which then becomes the shared border of the two pieces. Merge and split work only within one layer. `app/editing.js` turns the selection into those calls. It also holds the other edits to shapes: placing and inserting points, and the check that no edge joins two exactly opposite points.
 
 Rings are oriented with the inside on the left before merging or splitting, so polygons that cover the larger side of the sphere work too. A result's `invert` is set from its area.
 
@@ -97,7 +99,7 @@ New projections appear in the menus on their own, and the projection tests pick 
 
 **Add a tool:** add it to `TOOLS` in `app/drawing.js`, add its button to `index.html`, and handle it in `clickDraw()` or in `app/pointer-globe.js`.
 
-**Add a style property:** add a default to `STYLE` in `app/document.js` (loading validates against it), a field in `styleSection()` in `app/panel.js`, and drawing in both `paint()` and `svgText()`.
+**Add a style property:** add a default to `STYLE` in `app/document.js` (loading validates against it), a field in `styleSection()` in `app/panel-layers.js`, and drawing in both `paint()` and `svgText()`.
 
 **Change the guide:** edit `docs/guide.md`. The Help dialog (`app/help.js`) reads it with `core/markdown.js`, which knows only headings, paragraphs, `- ` lists, tables, bold, code and links. A unit test fails if the guide uses anything else. Links inside the repository show as plain text in the dialog.
 

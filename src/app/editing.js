@@ -1,4 +1,4 @@
-/* Operations on the selection: delete, merge and split, unlink, duplicate, reorder. */
+/* Edits to the document's shapes: delete, merge and split, unlink, duplicate, reorder, and placing and inserting points. */
 import { PI, RAD, matVec, rotAxis } from '../core/vector.js';
 import { ellipseRing, leftArea } from '../core/arcs.js';
 import {
@@ -11,21 +11,28 @@ import {
   splitRing,
   unionRings,
 } from '../core/topology.js';
-import { sel, state, vsel } from './state.js';
+import { sel, snapOpt, state, vsel } from './state.js';
 import { toast, uid } from './dom.js';
-import { addPoint, editable, getPoint, isPath, isPoly, layerOf, objOf, radiiOf } from './document.js';
+import {
+  addPoint,
+  antipodal,
+  edgesOf,
+  editable,
+  getPoint,
+  isPath,
+  isPoly,
+  layerOf,
+  objOf,
+  radiiOf,
+} from './document.js';
 import { commit, restore } from './history.js';
-import { antipodal, edgesOf } from './picking.js';
 import { popDraft } from './drawing.js';
 import { panel } from './panel.js';
 
 const minPts = (o) => (o.type === 'polygon' ? 3 : o.type === 'line' ? 2 : 1);
 export function removePoints(ids) {
   for (const [o, l] of [...editable()]) {
-    if (!o.pts.some((p) => ids.has(p))) continue;
-    if (!isPath(o)) {
-      continue;
-    }
+    if (!o.pts.some((p) => ids.has(p)) || !isPath(o)) continue;
     o.pts = o.pts.filter((p) => !ids.has(p));
     o.pts = o.pts.filter(
       (p, i) =>
@@ -44,11 +51,34 @@ export function removePoints(ids) {
   commit();
   panel();
 }
-export function anyAnti() {
+/* Whether some edge joins two exactly opposite points; with ids, only edges that end at one of those points */
+export function anyAnti(ids) {
   for (const l of state.doc.layers)
     for (const o of l.objects)
-      if (isPath(o)) for (const [a, b] of edgesOf(o)) if (antipodal(getPoint(a), getPoint(b))) return true;
+      if (isPath(o))
+        for (const [a, b] of edgesOf(o))
+          if ((!ids || ids.has(a) || ids.has(b)) && antipodal(getPoint(a), getPoint(b))) return true;
   return false;
+}
+export function insertOnEdge(a, b, id) {
+  for (const [o] of editable())
+    if (isPath(o))
+      for (let i = 0; i < o.pts.length; i++) {
+        const j = (i + 1) % o.pts.length;
+        if (j === 0 && !isPoly(o)) continue;
+        const p = o.pts[i];
+        const q = o.pts[j];
+        if ((p === a && q === b) || (p === b && q === a)) {
+          o.pts.splice(i + 1, 0, id);
+          i++;
+        }
+      }
+}
+export function placePoint(s) {
+  if (s.kind === 'point' && snapOpt.link) return s.id;
+  const id = addPoint(s.v);
+  if (s.kind === 'edge' && snapOpt.link) insertOnEdge(s.a, s.b, id);
+  return id;
 }
 export function removeObjects(ids) {
   for (const l of state.doc.layers) if (!l.locked) l.objects = l.objects.filter((o) => !ids.has(o.id));

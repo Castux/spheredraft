@@ -1,6 +1,6 @@
 /* Placing part of a map on the globe by hand: drag inside it to move it, drag a corner to scale it,
    and, for a local map, the handle above it to turn it. */
-import { DEG, fromLL, matMul, matTVec, matVec, orient, rotAB, toLL } from '../core/vector.js';
+import { DEG, fromLL, matMul, matTVec, matVec, orient, rotAB, toLL, wrap180 } from '../core/vector.js';
 import { AZI } from '../core/projections.js';
 import { boxOf, inBox, localPart } from '../core/raster.js';
 import { state } from './state.js';
@@ -9,7 +9,6 @@ import { imageChanged } from './caches.js';
 import { TOOLS } from './drawing.js';
 import { dirtyAll, toScr } from './views.js';
 
-const wrap = (x) => ((((x + 180) % 360) + 360) % 360) - 180;
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const placing = () => state.imgPlace && state.doc.image && state.doc.image.part;
 const isLocal = (I) => I.id !== 'equirect';
@@ -28,7 +27,7 @@ export function setPlacing(on) {
     // bring the image into view if it is behind the globe
     let c;
     if (isLocal(I)) c = fromLL(I.lon, I.lat);
-    else c = fromLL(wrap(I.west + boxOf(I).span / 2), (I.north + I.south) / 2);
+    else c = fromLL(wrap180(I.west + boxOf(I).span / 2), (I.north + I.south) / 2);
     if (!toScr(c)) [state.view.lon, state.view.lat] = toLL(c);
   }
   dirtyAll();
@@ -116,7 +115,7 @@ function dragLocal(d, v, shift, I) {
     const c = matTVec(R, [1, 0, 0]);
     const [lon, lat] = toLL(c);
     const S = matMul(R, transpose(orient(lon, lat, 0)));
-    Object.assign(I, { lon: r3(lon), lat: r3(lat), spin: r3(wrap(Math.atan2(S[2][1], S[1][1]) * DEG)) });
+    Object.assign(I, { lon: r3(lon), lat: r3(lat), spin: r3(wrap180(Math.atan2(S[2][1], S[1][1]) * DEG)) });
   } else if (d.k === 'turn') {
     const a = (w) => {
       const l = matVec(L.R, w);
@@ -124,7 +123,7 @@ function dragLocal(d, v, shift, I) {
     };
     let g = O.spin + (a(d.v0) - a(v)) * DEG;
     if (shift) g = Math.round(g / 15) * 15;
-    I.spin = r3(wrap(g));
+    I.spin = r3(wrap180(g));
   } else {
     // scale about the centre, so the corner follows the pointer
     const p = L.toPlane(v);
@@ -139,11 +138,11 @@ function dragBox(d, v, I) {
   const O = d.I0;
   const [lon, lat] = toLL(v);
   if (d.k === 'move') {
-    const dl = wrap(lon - d.ll[0]);
+    const dl = wrap180(lon - d.ll[0]);
     const dp = Math.min(90 - O.north, Math.max(-90 - O.south, lat - d.ll[1]));
     Object.assign(I, {
-      west: r3(wrap(O.west + dl)),
-      east: r3(wrap(O.east + dl)),
+      west: r3(wrap180(O.west + dl)),
+      east: r3(wrap180(O.east + dl)),
       north: r3(O.north + dp),
       south: r3(O.south + dp),
     });
@@ -153,7 +152,7 @@ function dragBox(d, v, I) {
   const north = d.k[0] === 'n';
   // corner moved: west or east, north or south; the opposite one stays
   const cl = east ? O.west + O.span : O.west;
-  let span = Math.min(360, Math.max(0.1, O.span + (east ? 1 : -1) * wrap(lon - cl)));
+  let span = Math.min(360, Math.max(0.1, O.span + (east ? 1 : -1) * wrap180(lon - cl)));
   const h0 = O.north - O.south;
   let h = Math.max(0.1, north ? lat - O.south : O.north - lat);
   if (I.aspect && state.img) {
@@ -163,8 +162,8 @@ function dragBox(d, v, I) {
     span = O.span * s;
     h = h0 * s;
   }
-  if (east) I.east = r3(wrap(O.west + span));
-  else I.west = r3(wrap(O.west + O.span - span));
+  if (east) I.east = r3(wrap180(O.west + span));
+  else I.west = r3(wrap180(O.west + O.span - span));
   if (north) I.north = r3(Math.min(90, O.south + h));
   else I.south = r3(Math.max(-90, O.north - h));
 }

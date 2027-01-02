@@ -113,9 +113,9 @@ export function layerItems(P, tol) {
 }
 /* Labels */
 let measurer;
-export const fontOf = (s, u) =>
+const fontOf = (s, u) =>
   `${s.italic ? 'italic ' : ''}${s.bold ? '700 ' : '400 '}${s.fontSize * u}px ${FONTS[s.font]}`;
-function textWidth(text, s, u) {
+export function textWidth(text, s, u) {
   measurer ||= document.createElement('canvas').getContext('2d');
   measurer.font = fontOf(s, u);
   if ('letterSpacing' in measurer) measurer.letterSpacing = s.spacing * u + 'px';

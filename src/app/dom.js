@@ -13,6 +13,11 @@ export const el = (tag, attrs, ...kids) => {
   for (const c of kids.flat()) if (c != null) e.append(c);
   return e;
 };
+/* Whether a key or clipboard event is aimed at a text field, which keeps its own behaviour */
+export const inField = (t) =>
+  !!t &&
+  !!t.matches &&
+  t.matches('input:not([type=checkbox]):not([type=range]):not([type=color]),select,textarea');
 let uidN = 0;
 export const uid = (p) =>
   p + Date.now().toString(36).slice(-5) + (uidN++).toString(36) + Math.random().toString(36).slice(2, 4);

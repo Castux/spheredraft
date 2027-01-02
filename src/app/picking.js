@@ -1,11 +1,10 @@
-/* Finds what is under the pointer, and snaps to points, edges and grid. */
+/* Finds what is under the pointer, and snaps to points, edges and grid. Changes nothing. */
 import { RAD, angle, dot, lerpN } from '../core/vector.js';
 import { ellipsePoint, nearestOnArc, onCircle, ringContains } from '../core/arcs.js';
 import { sel, snapOpt, state } from './state.js';
 import {
-  addPoint,
   circleOf,
-  editable,
+  edgesOf,
   getPoint,
   isCircle,
   isEllipse,
@@ -15,15 +14,9 @@ import {
   radiiOf,
 } from './document.js';
 import { gridGeo } from './caches.js';
-import { FONTS, ringOf } from './scene.js';
-import { globeCtx, toScr } from './views.js';
+import { ringOf, textWidth } from './scene.js';
+import { toScr } from './views.js';
 
-export const edgesOf = (o) => {
-  const e = [];
-  for (let i = 0; i + 1 < o.pts.length; i++) e.push([o.pts[i], o.pts[i + 1]]);
-  if (isPoly(o)) e.push([o.pts[o.pts.length - 1], o.pts[0]]);
-  return e;
-};
 export const dpx = (a, b) => angle(a, b) * state.globeView.T.s;
 /* A circle's handles, at the ends of its radii: [{k, v}], k being the field each one sets.
    A round circle has one, to the right of its centre on screen. */
@@ -105,8 +98,7 @@ export function pickObject(v, x, y) {
         const r = s.showMarker ? s.markerSize / 2 + 4 : 4;
         if (Math.hypot(p[0] - x, p[1] - y) < Math.max(8, r)) return o;
         if (o.name && s.showName) {
-          globeCtx.font = `${s.bold ? '700 ' : ''}${s.fontSize}px ${FONTS[s.font]}`;
-          const w = globeCtx.measureText(o.name).width + s.spacing * o.name.length;
+          const w = textWidth(o.name, s, 1);
           const dx = x - p[0];
           const x0 = s.showMarker ? 0 : -w / 2;
           if (dx > x0 - 3 && dx < x0 + w + 14 && Math.abs(y - p[1]) < s.fontSize * 0.7) return o;
@@ -180,32 +172,3 @@ export function snapTo(v, ev, skip) {
   }
   return best || { v };
 }
-export function insertOnEdge(a, b, id) {
-  for (const [o] of editable())
-    if (isPath(o))
-      for (let i = 0; i < o.pts.length; i++) {
-        const j = (i + 1) % o.pts.length;
-        if (j === 0 && !isPoly(o)) continue;
-        const p = o.pts[i];
-        const q = o.pts[j];
-        if ((p === a && q === b) || (p === b && q === a)) {
-          o.pts.splice(i + 1, 0, id);
-          i++;
-        }
-      }
-}
-export function placePoint(s) {
-  if (s.kind === 'point' && snapOpt.link) return s.id;
-  const id = addPoint(s.v);
-  if (s.kind === 'edge' && snapOpt.link) insertOnEdge(s.a, s.b, id);
-  return id;
-}
-export const antipodal = (a, b) => dot(a, b) < -0.999998;
-export const badEdges = (ids) => {
-  for (const l of state.doc.layers)
-    for (const o of l.objects)
-      if (isPath(o))
-        for (const [a, b] of edgesOf(o))
-          if ((ids.has(a) || ids.has(b)) && antipodal(getPoint(a), getPoint(b))) return true;
-  return false;
-};

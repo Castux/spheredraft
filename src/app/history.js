@@ -10,7 +10,6 @@ import { autosave } from './files.js';
 
 export const undoStack = [];
 export const redoStack = [];
-export const round9 = (x) => Math.round(x * 1e9) / 1e9;
 export const snapshot = () => JSON.stringify(state.doc);
 function pruneOrphanPoints() {
   const u = new Set(state.draft ? state.draft.pts : []);

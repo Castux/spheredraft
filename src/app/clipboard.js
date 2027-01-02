@@ -1,19 +1,15 @@
 /* Copy, cut and paste. */
-import { RAD, matVec, rotAxis } from '../core/vector.js';
+import { RAD, matVec, rotAxis, round9 } from '../core/vector.js';
 import { sel, state, vsel } from './state.js';
-import { toast, uid } from './dom.js';
+import { inField, toast, uid } from './dom.js';
 import { actLayer, addPoint, getPoint } from './document.js';
-import { commit, round9 } from './history.js';
+import { commit } from './history.js';
 import { canDraw } from './drawing.js';
 import { removeObjects } from './editing.js';
 import { importText, isSVG } from './import-vector.js';
 import { panel } from './panel.js';
 import { parseDoc } from './files.js';
 
-const inField = (t) =>
-  t &&
-  t.matches &&
-  t.matches('input:not([type=checkbox]):not([type=range]):not([type=color]),select,textarea');
 function clipText() {
   const pts = {};
   const objects = [];

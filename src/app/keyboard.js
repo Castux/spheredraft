@@ -1,5 +1,6 @@
 /* Keyboard shortcuts. */
 import { sel, state, vsel } from './state.js';
+import { inField } from './dom.js';
 import { setPlacing } from './image-place.js';
 import { editable } from './document.js';
 import { redo, undo } from './history.js';
@@ -25,7 +26,7 @@ export function initKeyboard() {
     }
     if (document.querySelector('dialog[open]')) return;
     const t = e.target;
-    if (t.matches('input:not([type=checkbox]):not([type=range]):not([type=color]),select,textarea')) {
+    if (inField(t)) {
       if (k === 'enter' && t.tagName === 'INPUT') t.blur();
       return;
     }
