@@ -1,6 +1,6 @@
 # Handover
 
-State of the project on 2027-01-02: version 0.7.0, plus the unreleased changes listed in the changelog.
+State of the project on 2027-01-02: version 0.8.0.
 
 ## Where it stands
 
