@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Ellipses: stretch a circle with the new stretch handles, or type a second radius. An ellipse has two radii and a rotation, each with a handle or a field.
+- Stretch handles, east and south of the selection's center, stretch any selection in one direction. The panel can stretch by exact amounts too.
+- Circles and ellipses show their radii on the globe while selected, with their lengths.
+- "Convert to polygon" turns a circle or ellipse into a polygon with a chosen number of points.
+- A click beside the globe clears the selection, as a click on empty space on it does.
+- Fixed: dragging a circle by its outline put its center under the pointer. It now keeps its offset, as other shapes do.
+
 - Three more projections: HEALPix (equal-area, with cut polar caps), Peirce quincuncial (conformal, in a square) and Nicolosi globular (a hemisphere, or two side by side). They work everywhere projections do: the flat map, PNG and SVG exports, background images and importing maps drawn in them.
 - Circles (C): click a center, then a radius. For ranges, zones and distances: the radius shows in the unit of the sphere radius, the center can be shared with a place, and the perimeter and area are exact. A round handle changes the radius. Circles are their own kind of shape and do not merge or split with polygons.
 - Removed the small demo map, `examples/demo.json`. The Earth and Agareth examples show more.

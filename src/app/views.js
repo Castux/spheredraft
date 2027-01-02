@@ -9,10 +9,10 @@ import { $, css, el } from './dom.js';
 import { circleOf, getPoint, isCircle, isPath, isPoly, objOf } from './document.js';
 import { outKey, outProj } from './caches.js';
 import { paintMap, tracePath } from './scene.js';
-import { edgesOf, radiusHandle } from './picking.js';
+import { circleHandles, edgesOf } from './picking.js';
 import { drawXf } from './transform.js';
 import { placeShape } from './image-place.js';
-import { measureEnds } from './measure.js';
+import { fmtLength, measureEnds } from './measure.js';
 
 export const globeCanvas = $('globe');
 export const flatCanvas = $('flat');
@@ -155,10 +155,14 @@ function overlay() {
     if (!o) continue;
     if (isCircle(o)) {
       path(circleOf(o), true, 1.4);
-      const c = toScr(getPoint(o.pts[0]));
+      const cv = getPoint(o.pts[0]);
+      const c = toScr(cv);
       if (c) box(c, 3.2, false);
-      const h = toScr(radiusHandle(o));
-      if (h) {
+      // each radius, as a dashed line with its length at the handle
+      for (const { k, v } of circleHandles(o)) {
+        path([cv, v], false, 1, [3, 4]);
+        const h = toScr(v);
+        if (!h) continue;
         globeCtx.beginPath();
         globeCtx.arc(h[0], h[1], 4.5, 0, 7);
         globeCtx.fillStyle = '#fff';
@@ -166,6 +170,22 @@ function overlay() {
         globeCtx.strokeStyle = M;
         globeCtx.lineWidth = 1.4;
         globeCtx.stroke();
+        const t = fmtLength(o[k] * (Math.PI / 180));
+        const dx = c ? h[0] - c[0] : 1;
+        const dy = c ? h[1] - c[1] : 0;
+        const l = Math.hypot(dx, dy) || 1;
+        globeCtx.font = '600 11px system-ui, sans-serif';
+        globeCtx.textAlign = dx / l < -0.3 ? 'right' : dx / l > 0.3 ? 'left' : 'center';
+        globeCtx.textBaseline = dy / l < -0.3 ? 'bottom' : dy / l > 0.3 ? 'top' : 'middle';
+        const x = h[0] + (dx / l) * 9;
+        const y = h[1] + (dy / l) * 9;
+        globeCtx.lineWidth = 3;
+        globeCtx.strokeStyle = '#fff';
+        globeCtx.strokeText(t, x, y);
+        globeCtx.fillStyle = M;
+        globeCtx.fillText(t, x, y);
+        globeCtx.textAlign = 'start';
+        globeCtx.textBaseline = 'alphabetic';
       }
     } else if (isPath(o)) {
       path(o.pts.map(getPoint), isPoly(o), 1.4);

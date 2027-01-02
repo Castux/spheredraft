@@ -1,5 +1,6 @@
 /* Operations on the selection: delete, merge and split, unlink, duplicate, reorder. */
-import { RAD, matVec, rotAxis } from '../core/vector.js';
+import { PI, RAD, matVec, rotAxis } from '../core/vector.js';
+import { ellipseRing, leftArea } from '../core/arcs.js';
 import {
   coversLarger,
   joinLines,
@@ -12,7 +13,7 @@ import {
 } from '../core/topology.js';
 import { sel, state, vsel } from './state.js';
 import { toast, uid } from './dom.js';
-import { addPoint, editable, getPoint, isPath, isPoly, layerOf, objOf } from './document.js';
+import { addPoint, editable, getPoint, isPath, isPoly, layerOf, objOf, radiiOf } from './document.js';
 import { commit, restore } from './history.js';
 import { antipodal, edgesOf } from './picking.js';
 import { popDraft } from './drawing.js';
@@ -100,6 +101,21 @@ export function unlink() {
   toast(
     n ? `${n} ${n === 1 ? 'point is' : 'points are'} now independent.` : 'No shared points in the selection.',
   );
+}
+/* A circle or ellipse becomes a polygon of n points on its outline, keeping its id and name */
+export function circleToPolygon(o, n) {
+  if (layerOf(o.id).locked) return toast('The layer is locked.');
+  const ring = ellipseRing(getPoint(o.pts[0]), ...radiiOf(o), n);
+  o.type = 'polygon';
+  o.pts = ring.map(addPoint);
+  // a polygon fills its smaller side unless told otherwise
+  if (leftArea(ring) > 2 * PI) o.invert = true;
+  delete o.radius;
+  delete o.radius2;
+  delete o.rotation;
+  vsel.clear();
+  commit();
+  panel();
 }
 export function duplicate() {
   const m = {};

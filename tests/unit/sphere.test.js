@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { angle, cross, dot, fromLL, orient, toLL } from '../../src/core/vector.js';
+import { angle, cross, dot, fromLL, norm, orient, toLL } from '../../src/core/vector.js';
 import {
   circleArea,
   circleLength,
   circleRing,
+  ellipseAxes,
+  ellipsePoint,
+  ellipseRing,
+  leftArea,
+  tangentFrame,
   onCircle,
   orientRing,
   pathLength,
@@ -120,4 +125,27 @@ test('circles: outline, inside, length and area, up to almost the whole sphere',
       assert.ok(Math.abs(angle(c, q) - r) < 1e-9);
     }
   assert.ok(Math.abs(circleArea(Math.PI / 2) - 2 * Math.PI) < 1e-12);
+});
+
+test('ellipses: a circle when both radii agree, radii along their directions, area as on a plane when small', () => {
+  const c = norm([0.3, -0.5, 0.8]);
+  for (const r of [0.2, 1.4, 2.9]) {
+    const a = circleRing(c, r, 64);
+    const b = ellipseRing(c, r, r, 0.7, 64);
+    for (const v of b) assert.ok(Math.abs(angle(c, v) - r) < 1e-12);
+    assert.ok(Math.abs(leftArea(a) - leftArea(b)) < 1e-9);
+  }
+  const rot = 0.6;
+  const [u, w] = ellipseAxes(c, rot);
+  const p = ellipsePoint(c, 0.3, 0.1, rot, 0);
+  const q = ellipsePoint(c, 0.3, 0.1, rot, Math.PI / 2);
+  assert.ok(Math.abs(angle(c, p) - 0.3) < 1e-12 && Math.abs(angle(c, q) - 0.1) < 1e-12);
+  assert.ok(dot(p, u) > 0 && dot(q, w) > 0);
+  // u is rot radians counterclockwise from east
+  const [e, n] = tangentFrame(c);
+  assert.ok(Math.abs(Math.atan2(dot(u, n), dot(u, e)) - rot) < 1e-12);
+  const A = leftArea(ellipseRing(c, 0.003, 0.001, rot, 2048));
+  assert.ok(Math.abs(A / (Math.PI * 0.003 * 0.001) - 1) < 1e-4);
+  // a large ellipse past a hemisphere still has its inside on the left
+  assert.ok(leftArea(ellipseRing(c, 2.8, 2.0, rot)) > 2 * Math.PI);
 });

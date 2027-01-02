@@ -1,10 +1,10 @@
 /* The measuring tool, and the lengths and areas shown for selected shapes.
    Distances follow great circles. The sphere's radius is a document setting, in whatever unit the user means. */
-import { circleArea, circleLength, pathLength, ringArea } from '../core/arcs.js';
+import { circleArea, circleLength, ellipseRing, leftArea, pathLength, ringArea } from '../core/arcs.js';
 import { RAD } from '../core/vector.js';
 import { state } from './state.js';
 import { $, toast } from './dom.js';
-import { getPoint, isCircle, isPoly } from './document.js';
+import { getPoint, isCircle, isEllipse, isPoly, radiiOf } from './document.js';
 import { dirtyGlobe } from './views.js';
 import { antipodal, dpx, snapTo } from './picking.js';
 
@@ -20,13 +20,26 @@ export function measureText(O) {
   const lines = O.filter((o) => o.type === 'line');
   const polys = O.filter((o) => isPoly(o) || isCircle(o));
   if (!lines.length && !polys.length) return '';
+  // an ellipse has no short formula: an outline of 2048 arcs is within a millionth
+  const fine = (o) => ellipseRing(getPoint(o.pts[0]), ...radiiOf(o), 2048);
   const len = (o) =>
-    isCircle(o) ? circleLength(o.radius * RAD) : pathLength(o.pts.map(getPoint), isPoly(o));
-  const area = (o) => (isCircle(o) ? circleArea(o.radius * RAD) : ringArea(o.pts.map(getPoint), o.invert));
+    isEllipse(o)
+      ? pathLength(fine(o), true)
+      : isCircle(o)
+        ? circleLength(o.radius * RAD)
+        : pathLength(o.pts.map(getPoint), isPoly(o));
+  const area = (o) =>
+    isEllipse(o)
+      ? leftArea(fine(o))
+      : isCircle(o)
+        ? circleArea(o.radius * RAD)
+        : ringArea(o.pts.map(getPoint), o.invert);
   const sum = (A, f) => A.reduce((s, o) => s + f(o), 0);
   const total = O.length > 1 ? 'total ' : '';
   const out = [];
-  if (O.length === 1 && isCircle(O[0])) out.push(`radius ${fmtLength(O[0].radius * RAD)}`);
+  const one = O.length === 1 && O[0];
+  if (isEllipse(one)) out.push(`radii ${fmtLength(one.radius * RAD)} and ${fmtLength(one.radius2 * RAD)}`);
+  else if (one && isCircle(one)) out.push(`radius ${fmtLength(one.radius * RAD)}`);
   if (lines.length) out.push(`${total}length ${fmtLength(sum(lines, len))}`);
   if (polys.length)
     out.push(`${total}perimeter ${fmtLength(sum(polys, len))}`, `${total}area ${fmtArea(sum(polys, area))}`);

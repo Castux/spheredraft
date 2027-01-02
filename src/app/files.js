@@ -91,7 +91,12 @@ export function parseDoc(text) {
         pts: min === 1 ? pts.slice(0, 1) : pts,
       };
       if (o.invert && o.type === 'polygon') r.invert = true;
-      if (o.type === 'circle') r.radius = o.radius;
+      if (o.type === 'circle') {
+        r.radius = o.radius;
+        // an ellipse: a valid second radius, and its rotation if any
+        if (o.radius2 > 0 && o.radius2 < 180 && o.radius2 !== o.radius) r.radius2 = o.radius2;
+        if (Number.isFinite(o.rotation) && o.rotation) r.rotation = o.rotation;
+      }
       return [r];
     }),
   }));

@@ -80,7 +80,11 @@ Following a border with Shift-click is how neighbors get an exact shared border:
 
 A circle is every place at the same distance from its center, measured along the sphere: a range, a zone of influence, a distance from a city. While drawing, the bar shows the radius in the unit of the sphere radius. The center snaps like any point, so with "share points" on, a circle drawn from a place stays centered on it when the place moves.
 
-Selected, a circle shows its center, which drags to move it, and a round handle on its outline, which drags to change its radius. The panel gives the exact radius, in the unit of the sphere radius. Scaling a selection with the handles or the panel scales its circles too.
+Selected, a circle shows its center, which drags to move it, and its radius as a dashed line with its length, ending in a round handle that drags to change it. The panel gives the exact radius, in the unit of the sphere radius. Scaling a selection with the handles or the panel scales its circles too.
+
+Stretching a circle makes it an ellipse, with a second radius across the first. Both show, each with its own handle, and the panel gives both and the rotation: the direction of the first radius, counterclockwise from east. Like a circle, an ellipse is measured from its center along the sphere, so it keeps its shape anywhere on the globe. Typing a second radius in the panel also makes an ellipse, and making it equal to the first makes the circle round again.
+
+"Convert to polygon" turns a circle or ellipse into a polygon with the given number of points on its outline, to edit like any other polygon.
 
 A circle takes its layer's line and fill. It fills everything within its radius, even past a hemisphere. Circles stay circles: they do not merge or split, and their outline has no points to snap to or share.
 
@@ -111,13 +115,14 @@ For shapes, select them: the panel shows the length of polylines, and the perime
 - Shift-drag to select with a box, starting anywhere, even on a shape: with no shape selected, the box selects shapes; once shapes are selected, it selects their points. With Shift held, a drag never moves anything.
 - Click a point of a selected shape to select that point, and Shift-click to select several.
 - Selected points move, scale and rotate together: drag one of them, or use the outer handles. To reshape a border between two polygons, select one of them, box the border points and drag: the other polygon follows, since the points are shared.
-- Ctrl+A selects everything on visible, unlocked layers. Esc clears the point selection, then the shape selection.
+- Ctrl+A selects everything on visible, unlocked layers. Esc clears the point selection, then the shape selection. A click on empty space, on the globe or beside it, clears both.
 
 ### Moving, scaling and rotating
 
 - Drag a selected shape to move the selection. Shapes move along the sphere, keeping their size and form.
 - Drag the outer handles to scale or rotate the selection. Hold Shift while rotating to turn in steps of 15°.
-- With several shapes selected, the panel can also scale and rotate by exact amounts.
+- The two diamond handles, east and south of the center, stretch the selection east-west or north-south only. Distances are measured from the center along the sphere. A stretched circle becomes an ellipse.
+- With several shapes, or a circle, selected, the panel can also scale, stretch and rotate by exact amounts.
 
 ### Points
 

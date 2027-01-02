@@ -1,8 +1,19 @@
 /* Finds what is under the pointer, and snaps to points, edges and grid. */
 import { RAD, angle, dot, lerpN } from '../core/vector.js';
-import { nearestOnArc, onCircle, ringContains } from '../core/arcs.js';
+import { ellipsePoint, nearestOnArc, onCircle, ringContains } from '../core/arcs.js';
 import { sel, snapOpt, state } from './state.js';
-import { addPoint, editable, getPoint, isCircle, isPath, isPoly, objOf } from './document.js';
+import {
+  addPoint,
+  circleOf,
+  editable,
+  getPoint,
+  isCircle,
+  isEllipse,
+  isPath,
+  isPoly,
+  objOf,
+  radiiOf,
+} from './document.js';
 import { gridGeo } from './caches.js';
 import { FONTS, ringOf } from './scene.js';
 import { globeCtx, toScr } from './views.js';
@@ -14,11 +25,20 @@ export const edgesOf = (o) => {
   return e;
 };
 export const dpx = (a, b) => angle(a, b) * state.globeView.T.s;
-/* Where a circle's radius handle sits: on its outline, to the right of its centre on screen */
-export function radiusHandle(o) {
+/* A circle's handles, at the ends of its radii: [{k, v}], k being the field each one sets.
+   A round circle has one, to the right of its centre on screen. */
+export function circleHandles(o) {
   const c = getPoint(o.pts[0]);
-  const R = state.globeView.P.R0;
-  return onCircle(c, o.radius * RAD, R[1]) || onCircle(c, o.radius * RAD, R[2]);
+  if (!isEllipse(o)) {
+    const R = state.globeView.P.R0;
+    const v = onCircle(c, o.radius * RAD, R[1]) || onCircle(c, o.radius * RAD, R[2]);
+    return v ? [{ k: 'radius', v }] : [];
+  }
+  const [rx, ry, t] = radiiOf(o);
+  return [
+    { k: 'radius', v: ellipsePoint(c, rx, ry, t, 0) },
+    { k: 'radius2', v: ellipsePoint(c, rx, ry, t, Math.PI / 2) },
+  ];
 }
 export function pickVertex(v, objs, tol) {
   let best = null;
@@ -68,6 +88,12 @@ export function pickObject(v, x, y) {
       if (isPath(o)) {
         if (pickEdge(v, [o], Math.max(6, s.width / 2 + 3))) return o;
         if (isPoly(o) && s.fill && ringContains(ringOf(o), v)) return o;
+      } else if (isEllipse(o)) {
+        const ring = circleOf(o);
+        if (s.fill && ringContains(ring, v)) return o;
+        const tol = Math.max(6, s.width / 2 + 3);
+        for (let i = 0; i < ring.length; i++)
+          if (dpx(v, nearestOnArc(v, ring[i], ring[(i + 1) % ring.length])) < tol) return o;
       } else if (isCircle(o)) {
         const a = angle(getPoint(o.pts[0]), v);
         const r = o.radius * RAD;

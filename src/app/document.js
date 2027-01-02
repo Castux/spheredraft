@@ -1,7 +1,7 @@
 /* The document model: defaults, lookups and point access.
    Styles belong to layers: every object on a layer looks the same. */
 import { RAD, norm } from '../core/vector.js';
-import { circleRing } from '../core/arcs.js';
+import { ellipseRing } from '../core/arcs.js';
 import { state } from './state.js';
 import { uid } from './dom.js';
 
@@ -103,8 +103,12 @@ export const addPoint = (v) => {
 export const isPoly = (o) => o.type === 'polygon';
 export const isPath = (o) => o.type === 'line' || o.type === 'polygon';
 export const isCircle = (o) => o.type === 'circle';
-/* A circle's outline, as world vectors; its radius is stored in degrees */
-export const circleOf = (o) => circleRing(getPoint(o.pts[0]), o.radius * RAD);
+/* A circle's radii and rotation, in radians. Stored in degrees; an ellipse also has radius2, across
+   radius, and rotation, the direction of radius counterclockwise from east. */
+export const radiiOf = (o) => [o.radius * RAD, (o.radius2 ?? o.radius) * RAD, (o.rotation || 0) * RAD];
+export const isEllipse = (o) => isCircle(o) && o.radius2 != null && o.radius2 !== o.radius;
+/* A circle's outline, as world vectors */
+export const circleOf = (o) => ellipseRing(getPoint(o.pts[0]), ...radiiOf(o));
 export function* editable() {
   for (const l of state.doc.layers) if (l.visible && !l.locked) for (const o of l.objects) yield [o, l];
 }

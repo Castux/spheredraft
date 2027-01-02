@@ -13,12 +13,12 @@ import {
   pickMid,
   pickObject,
   pickVertex,
-  radiusHandle,
+  circleHandles,
   snapTo,
 } from './picking.js';
 import { canDraw, clickDraw, draftBar, endFree } from './drawing.js';
 import { anyAnti, mergePoint, removeObjects, removePoints } from './editing.js';
-import { pickXf, scaledCircles, xfAz, xfPoint } from './transform.js';
+import { circlesOf, moveCircles, pickXf, xfAz, xfMap, xfOffset } from './transform.js';
 import { panel } from './panel.js';
 import { clickMeasure, fmtLength, measureBar } from './measure.js';
 import { dragPlace, pickPlace } from './image-place.js';
@@ -102,6 +102,11 @@ function endPointer(e) {
     return;
   }
   if (d.pan || !v) {
+    if (d.off && !v && !state.draft && !state.imgPlace) {
+      sel.clear();
+      vsel.clear();
+      panel();
+    }
     dirtyGlobe();
     return;
   }
@@ -200,6 +205,8 @@ export function initPointerGlobe() {
     state.drag = { x, y, sx: x, sy: y, v, mode: 'rot', moved: false, e0: { shiftKey: e.shiftKey } };
     if (e.button !== 0 || state.spaceHeld || !v) {
       state.drag.pan = true;
+      // a plain click beside the globe deselects (see endDrag)
+      state.drag.off = !v && e.button === 0 && !state.spaceHeld && !e.shiftKey;
       return;
     }
     const pl = pickPlace(v, x, y);
@@ -219,14 +226,16 @@ export function initPointerGlobe() {
     }
     if (state.tool !== 'select') return;
     const S = [...sel].map(objOf).filter((o) => o && !layerOf(o.id).locked && layerOf(o.id).visible);
-    for (const o of S.filter(isCircle)) {
-      const h = toScr(radiusHandle(o));
-      if (h && Math.hypot(h[0] - x, h[1] - y) < 9) {
-        state.drag.mode = 'rad';
-        state.drag.o = o;
-        return;
+    for (const o of S.filter(isCircle))
+      for (const { k, v: hv } of circleHandles(o)) {
+        const h = toScr(hv);
+        if (h && Math.hypot(h[0] - x, h[1] - y) < 9) {
+          state.drag.mode = 'rad';
+          state.drag.o = o;
+          state.drag.k = k;
+          return;
+        }
       }
-    }
     const pv = pickVertex(v, S.filter(isPath));
     // a circle's centre drags like a point, but is not a point to select
     const pc = !pv && !e.shiftKey && pickVertex(v, S.filter(isCircle));
@@ -353,16 +362,16 @@ export function initPointerGlobe() {
           }
         if (state.drag.lk) toast('Points shared with a locked layer stay where they are.');
         state.drag.ids = ids;
-        // circles scale their radius with the scale handles
-        if (state.drag.mode === 'xf') state.drag.radii = scaledCircles(ids);
+        // circles scale their radii with the scale handles, and ellipses turn with any move
+        state.drag.circ = circlesOf(ids);
         state.drag.orig = {};
         for (const p of ids) state.drag.orig[p] = getPoint(p);
       }
     }
     if (state.drag.mode === 'rad') {
       const o = state.drag.o;
-      if (v) o.radius = clamp(angle(getPoint(o.pts[0]), v) * DEG, 1e-4, 179.9);
-      $('pos').textContent = `Radius ${fmtLength(o.radius * RAD)}`;
+      if (v) o[state.drag.k] = clamp(angle(getPoint(o.pts[0]), v) * DEG, 1e-4, 179.9);
+      $('pos').textContent = `Radius ${fmtLength(o[state.drag.k] * RAD)}`;
       dirtyAll();
       return;
     }
@@ -396,23 +405,35 @@ export function initPointerGlobe() {
     if (state.drag.mode === 'xf') {
       const X = state.drag.xf.X;
       const h = X[state.drag.xf.k];
-      let k = 1;
+      const kind = state.drag.xf.k;
+      let kx = 1;
+      let ky = 1;
       let t = 0;
-      if (state.drag.xf.k === 'rot') {
+      if (kind === 'rot') {
         t = xfAz(X, v) - xfAz(X, h);
         if (e.shiftKey) t = (Math.round(t / (PI / 12)) * PI) / 12;
-      } else k = clamp(angle(X.c, v) / angle(X.c, h), 0.01, 100);
+      } else if (kind === 'scl') kx = ky = clamp(angle(X.c, v) / angle(X.c, h), 0.01, 100);
+      else {
+        // stretch along one axis of the pivot, by how far the pointer is along it
+        const i = kind === 'sx' ? 0 : 1;
+        const s = clamp(xfOffset(X, v)[i] / xfOffset(X, h)[i], 0.01, 100);
+        if (i) ky = s;
+        else kx = s;
+      }
+      const f = (w) => xfMap(X, w, kx, ky, t);
       const keep = {};
       for (const p of state.drag.ids) {
         keep[p] = getPoint(p);
-        state.doc.points[p] = xfPoint(X.c, state.drag.orig[p], k, t);
+        state.doc.points[p] = f(state.drag.orig[p]);
       }
-      for (const [o, r] of state.drag.radii || []) o.radius = Math.min(179.9, r * k);
       if (badEdges(state.drag.ids)) for (const p of state.drag.ids) state.doc.points[p] = keep[p];
+      else moveCircles(state.drag.circ, f, kx === ky ? kx : null);
       $('pos').textContent =
-        state.drag.xf.k === 'rot'
+        kind === 'rot'
           ? `Rotated ${(((t * DEG + 540) % 360) - 180).toFixed(1)}°`
-          : `Scaled to ${(k * 100).toFixed(0)}%`;
+          : kind === 'scl'
+            ? `Scaled to ${(kx * 100).toFixed(0)}%`
+            : `Stretched to ${((kind === 'sx' ? kx : ky) * 100).toFixed(0)}% ${kind === 'sx' ? 'east-west' : 'north-south'}`;
       dirtyAll();
       return;
     }
@@ -420,7 +441,9 @@ export function initPointerGlobe() {
       let to = v;
       let s = null;
       const ref = state.drag.mode === 'vert' ? state.drag.orig[state.drag.p] || state.drag.v : state.drag.v;
-      const single = state.drag.mode === 'vert' || (sel.size === 1 && !isPath(state.drag.o));
+      // a point, or a lone point of interest, goes where the pointer snaps; shapes keep their offset
+      const single =
+        state.drag.mode === 'vert' || (sel.size === 1 && !isPath(state.drag.o) && !isCircle(state.drag.o));
       if (single) {
         s = snapTo(v, e, state.drag.ids);
         to = s.v;
@@ -437,7 +460,7 @@ export function initPointerGlobe() {
       if (badEdges(state.drag.ids)) {
         for (const p of state.drag.ids) state.doc.points[p] = keep[p];
         s = null;
-      }
+      } else moveCircles(state.drag.circ, (w) => norm(matVec(R, w)), 1);
       state.drag.snap = s;
       state.cursor = s && s.kind ? s : null;
       dirtyAll();

@@ -89,21 +89,58 @@ export function ringArea(r, invert) {
 /* Circles: every point at `r` radians from the centre `c`. They are drawn as a ring of
    short great-circle arcs, `n` of them, which no screen can tell from the true circle. */
 export const CIRCLE_N = 256;
-export function circleRing(c, r, n = CIRCLE_N) {
-  const a = Math.abs(c[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
-  const u = norm(cross(c, a));
-  const w = cross(c, u);
-  const cr = Math.cos(r);
-  const sr = Math.sin(r);
+export const circleRing = (c, r, n = CIRCLE_N) => ellipseRing(c, r, r, 0, n);
+/* East and north at c, for directions around it. At a pole, y stands in for east. */
+export function tangentFrame(c) {
+  let e = [0, 1, 0];
+  if (Math.abs(c[2]) <= 0.999999) e = norm(cross([0, 0, 1], c));
+  else e = norm([e[0] - c[0] * c[1], e[1] - c[1] * c[1], e[2] - c[2] * c[1]]); // made square to c
+  return [e, cross(c, e)];
+}
+/* Where you arrive from c, setting off along the tangent direction d (a unit vector) for a radians */
+export const travel = (c, d, a) => {
+  const k = Math.cos(a);
+  const m = Math.sin(a);
+  return norm([c[0] * k + d[0] * m, c[1] * k + d[1] * m, c[2] * k + d[2] * m]);
+};
+/* The reverse: v as [east, north] radians from c, along the way there */
+export function offsetAt(c, v, frame = tangentFrame(c)) {
+  const a = angle(c, v);
+  if (a < 1e-15) return [0, 0];
+  const t = Math.atan2(dot(v, frame[1]), dot(v, frame[0]));
+  return [a * Math.cos(t), a * Math.sin(t)];
+}
+/* Ellipses: a circle stretched to radius rx along the direction rot radians counterclockwise from
+   east, and ry across it. Distances and directions are measured from the centre along the sphere,
+   so a circle is the case rx = ry. Point t of the outline, with t = 0 at the end of rx. */
+export function ellipseAxes(c, rot) {
+  const [e, n] = tangentFrame(c);
+  const u = [0, 1, 2].map((i) => e[i] * Math.cos(rot) + n[i] * Math.sin(rot));
+  return [u, cross(c, u)];
+}
+export function ellipsePoint(c, rx, ry, rot, t, axes = ellipseAxes(c, rot)) {
+  const [u, w] = axes;
+  const x = rx * Math.cos(t);
+  const y = ry * Math.sin(t);
+  const a = Math.hypot(x, y);
+  if (a < 1e-15) return c;
+  return travel(
+    c,
+    [0, 1, 2].map((i) => (u[i] * x + w[i] * y) / a),
+    a,
+  );
+}
+export function ellipseRing(c, rx, ry, rot, n = CIRCLE_N) {
+  const axes = ellipseAxes(c, rot);
   const out = [];
-  for (let i = 0; i < n; i++) {
-    const t = (2 * PI * i) / n;
-    const ct = Math.cos(t);
-    const st = Math.sin(t);
-    out.push(norm([0, 1, 2].map((k) => c[k] * cr + sr * (u[k] * ct + w[k] * st))));
-  }
+  for (let i = 0; i < n; i++) out.push(ellipsePoint(c, rx, ry, rot, (2 * PI * i) / n, axes));
   // counterclockwise around the centre, which is then on the left: the inside, even past a hemisphere
   return dot(cross(out[0], out[1]), c) > 0 ? out : out.reverse();
+}
+/* Area on the left of a ring that runs counterclockwise around its inside, of any size */
+export function leftArea(r) {
+  const s = signedArea(r);
+  return s < 0 ? s + 4 * PI : s;
 }
 /* Point of the circle in the direction of v from the centre, or null when v is the centre or its opposite */
 export function onCircle(c, r, v) {

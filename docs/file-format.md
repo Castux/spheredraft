@@ -39,15 +39,17 @@ Objects refer to points by id. Two objects with the same id share that point: mo
 
 Layers are listed bottom to top, and so are the objects in them.
 
-| Field    | Meaning                                                                                              |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| `type`   | `line`, `polygon`, `circle` or `poi`                                                                 |
-| `pts`    | Point ids: at least 2 for a line, 3 for a polygon, exactly 1 otherwise. Polygons close by themselves |
-| `name`   | Name, shown for points of interest when their layer's `showName` is on                               |
-| `invert` | `true` when a polygon covers the larger side of its ring                                             |
-| `radius` | For a circle, its radius in degrees of arc, above 0 and below 180. Its one point is its center       |
+| Field      | Meaning                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `line`, `polygon`, `circle` or `poi`                                                                                                                 |
+| `pts`      | Point ids: at least 2 for a line, 3 for a polygon, exactly 1 otherwise. Polygons close by themselves                                                 |
+| `name`     | Name, shown for points of interest when their layer's `showName` is on                                                                               |
+| `invert`   | `true` when a polygon covers the larger side of its ring                                                                                             |
+| `radius`   | For a circle, its radius in degrees of arc, above 0 and below 180. Its one point is its center                                                       |
+| `radius2`  | For an ellipse, its second radius, across `radius`, in degrees. Absent for a round circle                                                            |
+| `rotation` | For an ellipse, the direction of `radius` from its center, in degrees counterclockwise from east. At a pole, east is the direction of longitude 90°E |
 
-Edges are the shortest great-circle arcs between consecutive points. Two neighbors must not be exactly opposite. A circle has no edges: it is every point at `radius` degrees from its center.
+Edges are the shortest great-circle arcs between consecutive points. Two neighbors must not be exactly opposite. A circle has no edges: it is every point at `radius` degrees from its center. An ellipse is measured from its center along the sphere too: a point of its outline lies `radius · cos t` along the `rotation` direction and `radius2 · sin t` across it, as a distance and a direction from the center.
 
 Objects have no style of their own: every object on a layer is drawn with the layer's `style`. Style properties and their defaults are in `STYLE` in `src/app/document.js`. Colors are always `#rrggbb`. Sizes are in 1/1200 of the flat map's width.
 

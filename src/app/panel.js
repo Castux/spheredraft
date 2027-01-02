@@ -4,7 +4,18 @@ import { PROJ } from '../core/projections.js';
 import { boxOf } from '../core/raster.js';
 import { sel, state, vsel } from './state.js';
 import { $, el, toast, uid } from './dom.js';
-import { actLayer, getPoint, imgSrc, isCircle, isPath, isPoly, layer, layerOf, objOf } from './document.js';
+import {
+  actLayer,
+  getPoint,
+  imgSrc,
+  isCircle,
+  isEllipse,
+  isPath,
+  isPoly,
+  layer,
+  layerOf,
+  objOf,
+} from './document.js';
 import { commit, round9 } from './history.js';
 import { gridGeo, imageChanged, outProj } from './caches.js';
 import { dirtyAll } from './views.js';
@@ -15,6 +26,7 @@ import { setPlacing } from './image-place.js';
 import {
   canMerge,
   canSplit,
+  circleToPolygon,
   duplicate,
   mergeSelection,
   moveTo,
@@ -278,26 +290,54 @@ function layersTab(B) {
     }
     if (O.some((o) => isPath(o) || isCircle(o)))
       B.append(el('p', { class: 'note', id: 'measures' }, measureText(O)));
-    if (one && isCircle(one))
-      B.append(
+    if (one && isCircle(one)) {
+      const after = (done) => {
+        if (!done) return;
+        const m = $('measures');
+        if (m) m.textContent = measureText(O);
+      };
+      // lengths in the unit of the sphere radius; a second radius unlike the first makes an ellipse
+      const len = (label, k) =>
         row(
-          'Radius',
+          label,
           live(
-            () => Number((one.radius * RAD * state.doc.sphereRadius).toPrecision(6)),
-            (v) => (one.radius = clamp((v / state.doc.sphereRadius) * DEG, 1e-4, 179.9)),
-            'num',
-            {
-              min: 0,
-              step: 'any',
-              after: (done) => {
-                if (!done) return;
-                const m = $('measures');
-                if (m) m.textContent = measureText(O);
-              },
+            () => Number(((one[k] ?? one.radius) * RAD * state.doc.sphereRadius).toPrecision(6)),
+            (v) => {
+              one[k] = clamp((v / state.doc.sphereRadius) * DEG, 1e-4, 179.9);
+              if (one.radius2 === one.radius) delete one.radius2;
             },
+            'num',
+            { min: 0, step: 'any', after },
+          ),
+        );
+      const seg = el('input', { type: 'number', min: 3, max: 1000, step: 1, value: 64 });
+      B.append(
+        len(isEllipse(one) ? 'First radius' : 'Radius', 'radius'),
+        len('Second radius', 'radius2'),
+        row(
+          'Rotation (degrees)',
+          live(
+            () => Number((one.rotation || 0).toFixed(4)),
+            (v) => {
+              one.rotation = ((((v + 90) % 180) + 180) % 180) - 90;
+              if (!one.rotation) delete one.rotation;
+            },
+            'num',
+            { min: -360, max: 360, step: 'any' },
           ),
         ),
+        row('Segments', seg),
+        el(
+          'div',
+          { class: 'btns' },
+          btn('Convert to polygon', () => {
+            const n = Math.round(+seg.value);
+            if (!(n >= 3 && n <= 1000)) return toast('Use 3 to 1000 segments.');
+            circleToPolygon(one, n);
+          }),
+        ),
       );
+    }
     if (one) {
       const pid = isPath(one) ? (vsel.size === 1 ? [...vsel][0] : null) : one.pts[0];
       if (pid && getPoint(pid)) {
@@ -348,20 +388,25 @@ function layersTab(B) {
           ),
         ),
       );
-    if (xfIds().size > 1) {
-      const a = el('input', { type: 'number', value: '100', min: 1, max: 1000 });
+    if (xfIds().size > 1 || O.some(isCircle)) {
+      const pc = () => el('input', { type: 'number', value: '100', min: 1, max: 1000 });
+      const a = pc();
+      const sx = pc();
+      const sy = pc();
       const b = el('input', { type: 'number', value: '0', min: -360, max: 360 });
       B.append(
         row('Scale by (%)', a),
+        row('Stretch E-W (%)', sx),
+        row('Stretch N-S (%)', sy),
         row('Rotate by (degrees)', b),
         el(
           'div',
           { class: 'btns' },
-          btn('Apply scale and rotation', () => {
-            const k = +a.value / 100;
+          btn('Apply', () => {
+            const [k, kx, ky] = [a, sx, sy].map((i) => +i.value / 100);
             const t = +b.value;
-            if (!(k > 0) || !isFinite(t)) return toast('Enter a scale above 0.');
-            transformSel(k, t);
+            if (!(k > 0 && kx > 0 && ky > 0) || !isFinite(t)) return toast('Enter scales above 0.');
+            transformSel(k, t, kx, ky);
           }),
         ),
       );
